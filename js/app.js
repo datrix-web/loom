@@ -488,7 +488,7 @@ function openProduct(it) {
   el.color.textContent = p.colorName;
   el.thumb.src = it.canvas ? thumbOf(it.canvas, 240) : it.tex.image.src;
   renderSizes(p);
-  el.add.textContent = 'Add to bag';
+  el.add.textContent = 'Add to Cart';
   el.add.classList.remove('done');
 
   panelEl.classList.add('open');
@@ -554,7 +554,7 @@ el.add.addEventListener('click', () => {
   toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 2100);
   setTimeout(() => {
     if (selected) {
-      el.add.textContent = 'Add to bag';
+      el.add.textContent = 'Add to Cart';
       el.add.classList.remove('done');
     }
   }, 1800);
