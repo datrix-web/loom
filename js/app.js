@@ -415,7 +415,7 @@ function slotFor(it, i, n) {
   }
   if (p.category === 'caps') {
     const row = Math.floor(i / 4), col = i % 4;
-    return [-ROOM.x + 0.14, 2.34 - row * 0.44, (col - 1.5) * 0.44];
+    return [-ROOM.x + 0.34, 2.34 - row * 0.44, (col - 1.5) * 0.44];
   }
   // bags: five small bags on hooks, four packs on two shelves
   if (p.row === 1) {
