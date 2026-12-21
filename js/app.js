@@ -350,8 +350,9 @@ function makeItem(p) {
     const x = pos.getX(i), y = pos.getY(i);
     const nx = x / (w / 2);
     const ny = y / (h / 2);
-    const bulge = 0.055 * (1 - nx * nx) * (1 - 0.25 * ny * ny);
-    const drape = 0.006 * Math.sin(y * 11 + p.id.length) + 0.004 * Math.cos(x * 9);
+    const FLAT = !new URLSearchParams(location.search).has('curve');
+    const bulge = FLAT ? 0 : 0.055 * (1 - nx * nx) * (1 - 0.25 * ny * ny);
+    const drape = FLAT ? 0 : 0.006 * Math.sin(y * 11 + p.id.length) + 0.004 * Math.cos(x * 9);
     pos.setZ(i, bulge + drape);
   }
   geo.computeVertexNormals();
