@@ -39,3 +39,12 @@ clear space between items, one render check per swap.
 - c03 red: close-up of fabric, label fills the frame
 - c02/c08: a Bershka label reads upside down
 - several overlap their neighbours: widen `gap` if the swap makes items wider
+
+## Generator test results (22 Dec)
+Pollinations free tier: 1 image per 45 s per network. 768x1024, `?nologo=true&seed=N`.
+
+- "ghost mannequin ... invisible mannequin, no person, no face" -> REJECTED: renders a mannequin body with a blank face.
+- "top down flat lay ... laid flat, plain white background, no person, catalogue" -> usable but returns props (bag, watch) around the piece.
+- "product photo of a single {colour} {garment} hanging on a wooden hanger, empty, no person, no body, studio white background, catalogue shot" -> WORKS: clean empty hoodie on a wooden hanger, no person. Use this one for all ten slots.
+
+Then: rembg u2net, crop to bbox, pad to 0.42 aspect, save over c01..c10, widen slot to 0.33 and gap to 0.355, render `?instant&c=clothing` at 1000x1020 and measure: rail 0.317, garment height 0.317.
