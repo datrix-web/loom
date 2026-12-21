@@ -489,7 +489,7 @@ function openProduct(it) {
   el.next.classList.add('show');
   hoverEl.classList.remove('show');
 
-  cam.tdist = isMobile() ? 3.2 : 3.9;
+  cam.tdist = isMobile() ? 3.9 : 3.9;
   cam.tpivot.x = isMobile() ? 0 : -0.62;
   cam.tpivot.y = isMobile() ? 0.85 : (p.category === 'caps' || p.category === 'shoes' ? 1.30 : 1.42);
   cam.tyaw = 0;
@@ -590,7 +590,7 @@ function tick() {
       tx = isMobile() ? 0 : -0.88;
       ty = (it.data.category === 'caps' || it.data.category === 'shoes') ? 1.28 : 1.40;
       tz = 0.95;
-      ts = isMobile() ? 1.15 : 1.5;
+      ts = isMobile() ? 0.85 : 1.5;
       to = 1;
     } else if (selected) {
       to = 0;
@@ -673,7 +673,7 @@ function onResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   layout(false);
   if (selected) {
-    cam.tdist = isMobile() ? 3.2 : 3.9;
+    cam.tdist = isMobile() ? 3.9 : 3.9;
     cam.tpivot.x = isMobile() ? 0 : -0.62;
     cam.tpivot.y = isMobile() ? 0.85 : 1.42;
   } else {
