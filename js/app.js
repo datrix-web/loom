@@ -10,6 +10,7 @@ const toastEl = document.getElementById('toast');
 const bagCountEl = document.getElementById('bagcount');
 
 const isMobile = () => window.innerWidth <= 820;
+const INSTANT = new URLSearchParams(location.search).has('instant');
 
 /* --------------------------------------------------------------- renderer */
 
@@ -105,12 +106,12 @@ function buildRoom() {
   ceil.position.set(0, 3.55, 3);
   scene.add(ceil);
 
-  const box = new THREE.Mesh(
-    new THREE.BoxGeometry(5.2, 0.16, 1.1),
-    new THREE.MeshStandardMaterial({ color: '#2a2724', roughness: 0.8, emissive: '#3b352e', emissiveIntensity: 0.35 })
+  const lightbox = new THREE.Mesh(
+    new THREE.BoxGeometry(4.6, 0.05, 0.9),
+    new THREE.MeshStandardMaterial({ color: '#fffdf7', emissive: '#fff6e6', emissiveIntensity: 1.6, roughness: 1 })
   );
-  box.position.set(0, 3.44, -1.2);
-  scene.add(box);
+  lightbox.position.set(0, 3.52, -0.6);
+  scene.add(lightbox);
 
   // side walls, kept subtle
   for (const s of [-1, 1]) {
@@ -199,9 +200,9 @@ function buildHanger(topLocal, hookLocal, z) {
 function productSize(p) {
   if (p.category === 'clothing') return 0.86;
   if (p.category === 'shirts') return 0.84;
-  if (p.category === 'caps') return 0.34;
-  if (p.category === 'shoes') return 0.30;
-  return p.type === 'duffel' ? 0.42 : 0.56;
+  if (p.category === 'caps') return 0.42;
+  if (p.category === 'shoes') return 0.40;
+  return p.type === 'duffel' ? 0.50 : 0.62;
 }
 
 function makeItem(p) {
@@ -273,9 +274,9 @@ let selected = null;
 function baseYFor(it) {
   const p = it.data;
   if (it.hangs) return RAIL_Y - 0.02 - it.h / 2;
-  if (p.category === 'caps') return RAIL_Y - 0.30;
-  if (p.category === 'shoes') return RAIL_Y - 0.34;
-  return RAIL_Y - 0.42;
+  if (p.category === 'caps') return RAIL_Y - 0.36;
+  if (p.category === 'shoes') return RAIL_Y - 0.40;
+  return RAIL_Y - 0.46;
 }
 
 function layout(animate = true) {
@@ -302,8 +303,9 @@ function layout(animate = true) {
 /* ----------------------------------------------------------------- camera */
 
 const cam = {
+  pan: 0, tpan: 0,
   yaw: 0, pitch: 0, tyaw: 0, tpitch: 0,
-  dist: 4.9, tdist: 4.9,
+  dist: 4.7, tdist: 4.7,
   pivot: new THREE.Vector3(0, 1.42, WALL_Z),
   tpivot: new THREE.Vector3(0, 1.42, WALL_Z),
   px: 0, py: 0, tpx: 0, tpy: 0
@@ -315,10 +317,11 @@ function updateCamera(dt) {
   cam.dist += (cam.tdist - cam.dist) * Math.min(1, dt * 4);
   cam.px += (cam.tpx - cam.px) * Math.min(1, dt * 3);
   cam.py += (cam.tpy - cam.py) * Math.min(1, dt * 3);
+  cam.pan += (cam.tpan - cam.pan) * Math.min(1, dt * 6);
   cam.pivot.lerp(cam.tpivot, Math.min(1, dt * 4));
 
   const d = cam.dist;
-  const x = cam.pivot.x + Math.sin(cam.yaw) * d * Math.cos(cam.pitch) + cam.px;
+  const x = cam.pivot.x + Math.sin(cam.yaw) * d * Math.cos(cam.pitch) + cam.px + cam.pan;
   const y = cam.pivot.y + Math.sin(cam.pitch) * d + cam.py;
   const z = cam.pivot.z + Math.cos(cam.yaw) * Math.cos(cam.pitch) * d;
   camera.position.set(x, y, z);
@@ -349,8 +352,12 @@ function onPointerMove(e) {
     const dx = x - lastPointer.x;
     const dy = y - lastPointer.y;
     dragMoved += Math.abs(dx) + Math.abs(dy);
-    cam.tyaw = THREE.MathUtils.clamp(cam.tyaw - dx * 0.0016, -0.34, 0.34);
-    cam.tpitch = THREE.MathUtils.clamp(cam.tpitch + dy * 0.0011, -0.10, 0.13);
+    if (isMobile()) {
+      cam.tpan = THREE.MathUtils.clamp(cam.tpan + dx * 0.0045, -1.5, 1.5);
+    } else {
+      cam.tyaw = THREE.MathUtils.clamp(cam.tyaw - dx * 0.0016, -0.34, 0.34);
+      cam.tpitch = THREE.MathUtils.clamp(cam.tpitch + dy * 0.0011, -0.10, 0.13);
+    }
   }
   lastPointer = { x, y };
 }
@@ -482,9 +489,9 @@ function openProduct(it) {
   el.next.classList.add('show');
   hoverEl.classList.remove('show');
 
-  cam.tdist = isMobile() ? 4.4 : 3.9;
+  cam.tdist = isMobile() ? 3.2 : 3.9;
   cam.tpivot.x = isMobile() ? 0 : -0.62;
-  cam.tpivot.y = p.category === 'caps' || p.category === 'shoes' ? 1.30 : 1.42;
+  cam.tpivot.y = isMobile() ? 0.85 : (p.category === 'caps' || p.category === 'shoes' ? 1.30 : 1.42);
   cam.tyaw = 0;
   cam.tpitch = 0;
   cam.tpx = 0; cam.tpy = 0;
@@ -499,9 +506,9 @@ function closeProduct() {
   document.body.classList.remove('is-open');
   el.prev.classList.remove('show');
   el.next.classList.remove('show');
-  cam.tdist = isMobile() ? 6.0 : 4.9;
+  cam.tdist = isMobile() ? 3.6 : 4.7;
   cam.tpivot.x = 0;
-  cam.tpivot.y = 1.42;
+  cam.tpivot.y = isMobile() ? 1.52 : 1.42;
 }
 
 function step(dir) {
@@ -554,6 +561,7 @@ catsEl.addEventListener('click', (e) => {
   activeCat = cat;
   [...catsEl.children].forEach(c => c.classList.toggle('is-active', c === b));
   if (selected) closeProduct();
+  cam.tpan = 0;
   layout();
   el.hint.classList.add('gone');
 });
@@ -593,7 +601,7 @@ function tick() {
       ts = it.ts * 1.035;
     }
 
-    const k = isSel ? 3.4 : selected ? 7.0 : 5.0;
+    const k = (isSel ? 3.4 : selected ? 7.0 : 5.0) * (INSTANT ? 60 : 1);
     const f = Math.min(1, dt * k);
     it.px += (tx - it.px) * f;
     it.py += (ty - it.py) * f;
@@ -665,10 +673,11 @@ function onResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   layout(false);
   if (selected) {
-    cam.tdist = isMobile() ? 4.4 : 3.9;
+    cam.tdist = isMobile() ? 3.2 : 3.9;
     cam.tpivot.x = isMobile() ? 0 : -0.62;
+    cam.tpivot.y = isMobile() ? 0.85 : 1.42;
   } else {
-    cam.tdist = isMobile() ? 6.0 : 4.9;
+    cam.tdist = isMobile() ? 3.6 : 4.7;
     cam.tpivot.x = 0;
   }
 }
@@ -684,7 +693,8 @@ async function boot() {
   PRODUCTS.forEach(makeItem);
   camera.fov = isMobile() ? 52 : 40;
   camera.updateProjectionMatrix();
-  cam.dist = cam.tdist = isMobile() ? 6.0 : 4.9;
+  cam.dist = cam.tdist = isMobile() ? 3.6 : 4.7;
+  cam.tpivot.y = isMobile() ? 1.52 : 1.42;
   layout(false);
   // start each item at its target so nothing flies in on load
   for (const it of items) {
@@ -693,6 +703,8 @@ async function boot() {
   tick();
   setTimeout(() => el.hint.classList.add('gone'), 7000);
 
+  const qc = new URLSearchParams(location.search).get('c');
+  if (qc) window.__loom.setCat(qc);
   const qp = new URLSearchParams(location.search).get('p');
   if (qp) setTimeout(() => window.__loom.open(qp), 350);
 }

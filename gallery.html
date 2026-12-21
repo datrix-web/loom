@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset=utf-8>
+<style>body{margin:0;background:#f3f0ea;font:11px Inter,Arial} .g{display:flex;flex-wrap:wrap;gap:6px;padding:10px} figure{margin:0;text-align:center} img{height:230px;background:#fff}</style>
+</head><body><div class="g" id="g"></div>
+<script type="module">
+import { PRODUCTS } from './js/products.js';
+import { paintProduct } from './js/paint.js';
+await document.fonts.ready;
+const g = document.getElementById('g');
+for (const p of PRODUCTS) {
+  const c = paintProduct(p, 420);
+  const fig = document.createElement('figure');
+  const img = document.createElement('img');
+  img.src = c.toDataURL();
+  fig.appendChild(img);
+  const cap = document.createElement('figcaption');
+  cap.textContent = p.id;
+  fig.appendChild(cap);
+  g.appendChild(fig);
+}
+</script></body></html>

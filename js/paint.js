@@ -436,104 +436,122 @@ function drawHangingGarment(ctx, W, H, p) {
 
 function drawSneaker(ctx, W, H, p) {
   const base = p.hex, accent = p.accent || sh(base, -0.35);
-  const cx = W / 2;
-  const soleTop = H * 0.66, soleBot = H * 0.90;
-  const toeX = W * 0.92, heelX = W * 0.07;
+  const light = isLight(base);
+  const soleTop = H * 0.745, soleBot = H * 0.92;
 
-  // outsole
+  // ---- outsole ----
   const sole = new Path2D();
-  sole.moveTo(heelX + W * 0.02, soleTop);
-  sole.lineTo(toeX - W * 0.05, soleTop - H * 0.02);
-  sole.quadraticCurveTo(toeX + W * 0.01, soleTop + H * 0.01, toeX - W * 0.005, soleBot - H * 0.03);
-  sole.quadraticCurveTo(toeX - W * 0.03, soleBot + H * 0.02, toeX - W * 0.12, soleBot);
-  sole.lineTo(heelX + W * 0.06, soleBot);
-  sole.quadraticCurveTo(heelX - W * 0.005, soleBot - H * 0.02, heelX, soleTop + H * 0.06);
+  sole.moveTo(W * 0.05, soleTop + H * 0.01);
+  sole.quadraticCurveTo(W * 0.02, soleBot - H * 0.02, W * 0.09, soleBot);
+  sole.lineTo(W * 0.86, soleBot);
+  sole.quadraticCurveTo(W * 0.96, soleBot - H * 0.01, W * 0.955, soleTop - H * 0.005);
+  sole.lineTo(W * 0.05, soleTop + H * 0.01);
   sole.closePath();
-  fillShape(ctx, sole, sh(base, isLight(base) ? -0.06 : 0.18), { box: { x0: heelX, y0: soleTop - H * 0.05, x1: toeX, y1: soleBot }, edge: 0.22 });
+  fillShape(ctx, sole, sh(base, light ? -0.05 : 0.14), {
+    box: { x0: W * 0.02, y0: soleTop - H * 0.02, x1: W * 0.98, y1: soleBot }, edge: 0.24
+  });
 
-  // midsole line
+  // midsole band
   ctx.save();
-  ctx.strokeStyle = css(sh(base, -0.4), 0.25);
+  ctx.strokeStyle = css(sh(base, light ? -0.18 : 0.3), 0.5);
   ctx.lineWidth = H * 0.012;
   ctx.beginPath();
-  ctx.moveTo(heelX + W * 0.01, soleTop + H * 0.02);
-  ctx.quadraticCurveTo(cx, soleTop + H * 0.05, toeX - W * 0.04, soleTop + H * 0.005);
+  ctx.moveTo(W * 0.05, soleTop + H * 0.03);
+  ctx.quadraticCurveTo(W * 0.5, soleTop + H * 0.05, W * 0.95, soleTop + H * 0.02);
   ctx.stroke();
   ctx.restore();
 
-  // upper
+  // ---- upper ----
   const up = new Path2D();
-  up.moveTo(heelX + W * 0.03, soleTop + H * 0.01);
-  up.bezierCurveTo(heelX + W * 0.02, H * 0.40, W * 0.26, H * 0.28, W * 0.40, H * 0.30);
-  up.bezierCurveTo(W * 0.56, H * 0.32, W * 0.64, H * 0.44, W * 0.74, H * 0.50);
-  up.bezierCurveTo(W * 0.86, H * 0.57, W * 0.90, H * 0.60, toeX - W * 0.035, soleTop);
+  up.moveTo(W * 0.06, soleTop + H * 0.005);
+  up.bezierCurveTo(W * 0.03, H * 0.52, W * 0.07, H * 0.30, W * 0.19, H * 0.275);
+  up.bezierCurveTo(W * 0.25, H * 0.26, W * 0.30, H * 0.30, W * 0.33, H * 0.40);
+  up.bezierCurveTo(W * 0.38, H * 0.51, W * 0.52, H * 0.57, W * 0.66, H * 0.625);
+  up.bezierCurveTo(W * 0.80, H * 0.675, W * 0.90, H * 0.695, W * 0.945, soleTop);
+  up.lineTo(W * 0.06, soleTop + H * 0.005);
   up.closePath();
-  fillShape(ctx, up, base, { box: { x0: heelX, y0: H * 0.25, x1: toeX, y1: soleTop + 4 }, edge: 0.2 });
-  folds(ctx, up, { x0: heelX + W * 0.05, y0: H * 0.32, x1: toeX - W * 0.06, y1: soleTop }, base, 5, 0.1);
+  fillShape(ctx, up, base, { box: { x0: W * 0.03, y0: H * 0.25, x1: W * 0.96, y1: soleTop + 4 }, edge: 0.2 });
+  folds(ctx, up, { x0: W * 0.10, y0: H * 0.34, x1: W * 0.90, y1: soleTop }, base, 4, 0.08);
 
-  // toe cap
+  // toe cap seam
   ctx.save();
-  ctx.strokeStyle = css(sh(base, -0.35), 0.3);
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = css(sh(base, -0.4), 0.28);
+  ctx.lineWidth = H * 0.008;
   ctx.beginPath();
-  ctx.moveTo(W * 0.74, H * 0.50);
-  ctx.quadraticCurveTo(W * 0.82, H * 0.60, W * 0.83, soleTop);
+  ctx.moveTo(W * 0.68, H * 0.60);
+  ctx.quadraticCurveTo(W * 0.76, H * 0.68, W * 0.78, soleTop);
   ctx.stroke();
   ctx.restore();
 
   // heel counter
   ctx.save();
-  ctx.fillStyle = css(sh(base, -0.22), 0.35);
+  ctx.fillStyle = css(sh(base, light ? -0.16 : 0.2), 0.55);
   ctx.beginPath();
-  ctx.moveTo(heelX + W * 0.03, soleTop);
-  ctx.lineTo(heelX + W * 0.14, H * 0.40);
-  ctx.quadraticCurveTo(heelX + W * 0.02, H * 0.42, heelX + W * 0.03, soleTop);
+  ctx.moveTo(W * 0.06, soleTop);
+  ctx.lineTo(W * 0.055, H * 0.50);
+  ctx.quadraticCurveTo(W * 0.055, H * 0.31, W * 0.19, H * 0.285);
+  ctx.quadraticCurveTo(W * 0.16, H * 0.42, W * 0.155, soleTop);
+  ctx.closePath();
   ctx.fill();
   ctx.restore();
 
-  // side accent stripe
+  // padded collar
   ctx.save();
-  ctx.strokeStyle = css(accent, 0.9);
-  ctx.lineWidth = H * 0.035;
+  ctx.strokeStyle = css(sh(base, light ? -0.25 : 0.35), 0.7);
+  ctx.lineWidth = H * 0.022;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(W * 0.20, H * 0.56);
-  ctx.quadraticCurveTo(W * 0.42, H * 0.50, W * 0.60, H * 0.52);
+  ctx.moveTo(W * 0.07, H * 0.315);
+  ctx.quadraticCurveTo(W * 0.17, H * 0.255, W * 0.31, H * 0.315);
   ctx.stroke();
+  ctx.restore();
+
+  // tongue
+  ctx.save();
+  ctx.fillStyle = css(sh(base, light ? -0.12 : 0.22), 0.9);
+  ctx.beginPath();
+  ctx.moveTo(W * 0.30, H * 0.40);
+  ctx.quadraticCurveTo(W * 0.34, H * 0.31, W * 0.42, H * 0.37);
+  ctx.quadraticCurveTo(W * 0.40, H * 0.47, W * 0.36, H * 0.50);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 
   // laces
   if (p.laces !== false) {
     ctx.save();
-    ctx.strokeStyle = css(sh(base, isLight(base) ? -0.4 : 0.45), 0.85);
-    ctx.lineWidth = H * 0.018;
-    for (let i = 0; i < 5; i++) {
-      const x = W * (0.36 + i * 0.085);
-      const y = H * (0.395 - i * 0.012);
+    ctx.strokeStyle = css(light ? sh(base, -0.45) : sh(base, 0.55), 0.9);
+    ctx.lineWidth = H * 0.014;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const x = W * (0.365 + i * 0.075);
+      const y = H * (0.415 + i * 0.045);
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + W * 0.03, y - H * 0.05, x + W * 0.06, y + H * 0.01);
+      ctx.lineTo(x + W * 0.055, y + H * 0.035);
       ctx.stroke();
     }
-    // eyelets
-    ctx.fillStyle = css(sh(base, -0.5), 0.6);
-    for (let i = 0; i < 5; i++) {
-      const x = W * (0.36 + i * 0.085), y = H * (0.40 - i * 0.012);
-      ctx.beginPath(); ctx.arc(x, y + H * 0.03, H * 0.011, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = css(sh(base, -0.45), 0.45);
+    for (let i = 0; i < 4; i++) {
+      const x = W * (0.355 + i * 0.075), y = H * (0.44 + i * 0.045);
+      ctx.beginPath(); ctx.arc(x, y, H * 0.007, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.restore();
-  } else {
-    // slip-on elastic panel
-    ctx.save();
-    ctx.fillStyle = css(sh(base, -0.35), 0.5);
-    ctx.beginPath();
-    ctx.ellipse(W * 0.52, H * 0.40, W * 0.12, H * 0.045, -0.12, 0, Math.PI * 2);
-    ctx.fill();
     ctx.restore();
   }
 
-  // tongue mark
-  mark(ctx, W * 0.30, H * 0.36, W * 0.05, sh(base, isLight(base) ? -0.4 : 0.5));
+  // side stripe / accent
+  ctx.save();
+  ctx.strokeStyle = css(rgb(accent), 0.8);
+  ctx.lineWidth = H * 0.022;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(W * 0.16, H * 0.66);
+  ctx.quadraticCurveTo(W * 0.42, H * 0.60, W * 0.62, H * 0.665);
+  ctx.stroke();
+  ctx.restore();
+
+  // heel tab mark
+  mark(ctx, W * 0.145, H * 0.40, W * 0.035, sh(base, light ? -0.4 : 0.45));
 
   ctx.save();
   ctx.globalCompositeOperation = 'source-atop';
@@ -543,58 +561,85 @@ function drawSneaker(ctx, W, H, p) {
 
 function drawCap(ctx, W, H, p) {
   const base = p.hex;
+  const light = isLight(base);
   const cx = W / 2;
-  const crownBot = H * (p.bucket ? 0.62 : 0.58);
+  const crownTop = H * 0.20;
+  const crownBot = H * (p.bucket ? 0.60 : 0.64);
 
-  // brim / all-round brim
-  const brim = new Path2D();
   if (p.bucket) {
-    brim.ellipse(cx, crownBot + H * 0.10, W * 0.50, H * 0.13, 0, 0, Math.PI * 2);
-  } else {
-    brim.moveTo(cx - W * 0.30, crownBot - H * 0.02);
-    brim.quadraticCurveTo(cx + W * 0.02, crownBot + H * 0.26, cx + W * 0.46, crownBot + H * 0.02);
-    brim.quadraticCurveTo(cx + W * 0.16, crownBot - H * 0.06, cx - W * 0.30, crownBot - H * 0.02);
-  }
-  brim.closePath();
-  fillShape(ctx, brim, sh(base, -0.10), { box: { x0: cx - W * 0.5, y0: crownBot - H * 0.05, x1: cx + W * 0.5, y1: crownBot + H * 0.3 }, edge: 0.24 });
+    // all-round brim
+    const brim = new Path2D();
+    brim.moveTo(cx - W * 0.48, crownBot + H * 0.09);
+    brim.quadraticCurveTo(cx - W * 0.30, crownBot - H * 0.04, cx, crownBot - H * 0.02);
+    brim.quadraticCurveTo(cx + W * 0.30, crownBot - H * 0.04, cx + W * 0.48, crownBot + H * 0.09);
+    brim.quadraticCurveTo(cx + W * 0.26, crownBot + H * 0.24, cx, crownBot + H * 0.235);
+    brim.quadraticCurveTo(cx - W * 0.26, crownBot + H * 0.24, cx - W * 0.48, crownBot + H * 0.09);
+    brim.closePath();
+    fillShape(ctx, brim, sh(base, -0.14), { box: { x0: cx - W * 0.5, y0: crownBot - H * 0.06, x1: cx + W * 0.5, y1: crownBot + H * 0.26 }, edge: 0.24 });
 
-  // crown
-  const crown = new Path2D();
-  if (p.bucket) {
+    const crown = new Path2D();
     crown.moveTo(cx - W * 0.30, crownBot);
-    crown.bezierCurveTo(cx - W * 0.34, H * 0.20, cx + W * 0.34, H * 0.20, cx + W * 0.30, crownBot);
+    crown.bezierCurveTo(cx - W * 0.30, H * 0.30, cx - W * 0.20, crownTop, cx, crownTop);
+    crown.bezierCurveTo(cx + W * 0.20, crownTop, cx + W * 0.30, H * 0.30, cx + W * 0.30, crownBot);
     crown.closePath();
+    fillShape(ctx, crown, base, { box: { x0: cx - W * 0.32, y0: crownTop - 8, x1: cx + W * 0.32, y1: crownBot }, edge: 0.2 });
+    // horizontal seam bands
+    ctx.save();
+    ctx.strokeStyle = css(sh(base, -0.35), 0.3);
+    ctx.lineWidth = 2;
+    for (const f of [0.35, 0.62]) {
+      const y = crownTop + (crownBot - crownTop) * f;
+      ctx.beginPath();
+      ctx.moveTo(cx - W * 0.30 + (f * W * 0.02), y);
+      ctx.lineTo(cx + W * 0.30 - (f * W * 0.02), y);
+      ctx.stroke();
+    }
+    ctx.restore();
   } else {
-    crown.moveTo(cx - W * 0.30, crownBot);
-    crown.bezierCurveTo(cx - W * 0.33, H * 0.22, cx + W * 0.10, H * 0.16, cx + W * 0.30, crownBot);
+    // crown (side-front view)
+    const crown = new Path2D();
+    crown.moveTo(cx - W * 0.34, crownBot);
+    crown.bezierCurveTo(cx - W * 0.36, H * 0.32, cx - W * 0.20, crownTop, cx + W * 0.04, crownTop);
+    crown.bezierCurveTo(cx + W * 0.28, crownTop, cx + W * 0.38, H * 0.34, cx + W * 0.38, crownBot);
     crown.closePath();
-  }
-  fillShape(ctx, crown, base, { box: { x0: cx - W * 0.34, y0: H * 0.14, x1: cx + W * 0.34, y1: crownBot }, edge: 0.2 });
+    fillShape(ctx, crown, base, { box: { x0: cx - W * 0.4, y0: crownTop - 8, x1: cx + W * 0.4, y1: crownBot }, edge: 0.2 });
 
-  // panel seams
-  ctx.save();
-  ctx.strokeStyle = css(sh(base, -0.35), 0.35);
-  ctx.lineWidth = 2;
-  for (const dx of [-0.16, 0, 0.16]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + W * dx, crownBot - 2);
-    ctx.quadraticCurveTo(cx + W * dx * 1.25, H * 0.30, cx + W * dx * 0.35, H * 0.185);
-    ctx.stroke();
-  }
-  // button
-  ctx.fillStyle = css(sh(base, -0.2), 0.9);
-  ctx.beginPath(); ctx.arc(cx, H * 0.195, W * 0.022, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
+    // panel seams
+    ctx.save();
+    ctx.strokeStyle = css(sh(base, -0.35), 0.28);
+    ctx.lineWidth = 2;
+    for (const dx of [-0.18, 0.02, 0.22]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + W * dx, crownBot - 2);
+      ctx.quadraticCurveTo(cx + W * dx * 1.1, H * 0.34, cx + W * 0.04, crownTop + 4);
+      ctx.stroke();
+    }
+    ctx.restore();
 
-  // eyelets
-  ctx.save();
-  ctx.fillStyle = css(sh(base, -0.4), 0.5);
-  for (const dx of [-0.13, 0.13]) {
-    ctx.beginPath(); ctx.arc(cx + W * dx, H * 0.30, W * 0.011, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
+    // brim (to the right)
+    const brim = new Path2D();
+    brim.moveTo(cx - W * 0.02, crownBot - H * 0.015);
+    brim.quadraticCurveTo(cx + W * 0.28, crownBot - H * 0.055, cx + W * 0.50, crownBot + H * 0.045);
+    brim.quadraticCurveTo(cx + W * 0.30, crownBot + H * 0.105, cx - W * 0.02, crownBot + H * 0.055);
+    brim.closePath();
+    fillShape(ctx, brim, sh(base, -0.12), { box: { x0: cx - W * 0.05, y0: crownBot - H * 0.07, x1: cx + W * 0.52, y1: crownBot + H * 0.12 }, edge: 0.26 });
 
-  mark(ctx, cx, H * (p.bucket ? 0.44 : 0.40), W * 0.085, sh(base, isLight(base) ? -0.42 : 0.5));
+    // button
+    ctx.save();
+    ctx.fillStyle = css(sh(base, -0.15), 0.95);
+    ctx.beginPath(); ctx.arc(cx + W * 0.04, crownTop + H * 0.012, W * 0.018, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // eyelets
+    ctx.save();
+    ctx.fillStyle = css(sh(base, -0.4), 0.4);
+    for (const dx of [-0.14, 0.22]) {
+      ctx.beginPath(); ctx.arc(cx + W * dx, H * 0.36, W * 0.008, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  mark(ctx, cx - W * 0.02, H * (p.bucket ? 0.44 : 0.45), W * 0.075, sh(base, light ? -0.42 : 0.5));
 
   ctx.save();
   ctx.globalCompositeOperation = 'source-atop';
