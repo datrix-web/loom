@@ -146,8 +146,10 @@ function buildRoom() {
   scene.add(brand);
 }
 
+let railMat = null;
 function buildRail() {
-  const metal = new THREE.MeshStandardMaterial({ color: '#2a2a2c', roughness: 0.35, metalness: 0.9 });
+  const metal = new THREE.MeshStandardMaterial({ color: '#2a2a2c', roughness: 0.35, metalness: 0.9, transparent: true, opacity: 1 });
+  railMat = metal;
   const len = 6.4;
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 20), metal);
   bar.rotation.z = Math.PI / 2;
@@ -206,13 +208,20 @@ function productSize(p) {
 }
 
 function makeItem(p) {
-  const canvas = paintProduct(p, 1000);
-  const tex = new THREE.CanvasTexture(canvas);
+  let tex, canvas = null, aspect = p.aspect;
+  if (p.photo) {
+    tex = p.photo;
+    aspect = tex.image.width / tex.image.height;
+  } else {
+    canvas = paintProduct(p, 1000);
+    tex = new THREE.CanvasTexture(canvas);
+    aspect = canvas.width / canvas.height;
+  }
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   const h = productSize(p);
-  const w = h * (canvas.width / canvas.height);
+  const w = h * aspect;
   const geo = new THREE.PlaneGeometry(w, h, 26, 26);
 
   const pos = geo.attributes.position;
@@ -242,14 +251,14 @@ function makeItem(p) {
   const group = new THREE.Group();
   group.add(mesh);
 
-  const hangs = ['clothing', 'shirts'].includes(p.category);
+  const hangs = ['clothing', 'shirts'].includes(p.category) && p.hanger !== false;
   if (hangs) {
     const hanger = buildHanger(h / 2 - h * 0.132, h / 2 + 0.02, 0.012);
     group.add(hanger);
   }
 
   const it = {
-    data: p, group, mesh, canvas,
+    data: p, group, mesh, canvas, tex,
     h, w, hangs,
     slot: 0,
     // live transform
@@ -477,7 +486,7 @@ function openProduct(it) {
   el.title.textContent = p.name;
   el.price.textContent = `$${p.price.toFixed(2)}`;
   el.color.textContent = p.colorName;
-  el.thumb.src = thumbOf(it.canvas, 240);
+  el.thumb.src = it.canvas ? thumbOf(it.canvas, 240) : it.tex.image.src;
   renderSizes(p);
   el.add.textContent = 'Add to bag';
   el.add.classList.remove('done');
@@ -619,6 +628,11 @@ function tick() {
   }
 
   updateCamera(dt);
+  if (railMat) {
+    const t = selected ? 0 : 1;
+    railMat.opacity += (t - railMat.opacity) * Math.min(1, dt * 5);
+    railMat.visible = railMat.opacity > 0.01;
+  }
   if (location.search.includes('diag')) {
     const it = items[0];
     window.__diagEl = window.__diagEl || (() => { const d = document.createElement('pre'); d.style.cssText='position:fixed;left:8px;top:60px;z-index:99;background:#fff;font:11px monospace;padding:6px;'; document.body.appendChild(d); return d; })();
@@ -683,6 +697,14 @@ function onResize() {
 }
 window.addEventListener('resize', onResize);
 
+function loadPhotos() {
+  const loader = new THREE.TextureLoader();
+  return Promise.all(PRODUCTS.map(p => new Promise(res => {
+    if (!p.img) return res();
+    loader.load(p.img, t => { p.photo = t; res(); }, undefined, () => res());
+  })));
+}
+
 async function boot() {
   if (document.fonts && document.fonts.ready) {
     try { await document.fonts.ready; } catch (e) { /* ignore */ }
@@ -690,6 +712,7 @@ async function boot() {
   buildLights();
   buildRoom();
   buildRail();
+  await loadPhotos();
   PRODUCTS.forEach(makeItem);
   camera.fov = isMobile() ? 52 : 40;
   camera.updateProjectionMatrix();
