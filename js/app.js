@@ -763,7 +763,7 @@ function tick() {
 
   for (const it of items) {
     const isSel = it === selected;
-    let tx = it.tx, ty = it.ty, tz = it.tz, ts = it.ts, to = it.to;
+    let tx = it.tx, ty = it.ty, tz = 0, ts = it.ts, to = it.to;
 
     if (isSel) {
       tx = it.tx;
