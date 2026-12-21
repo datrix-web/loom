@@ -31,8 +31,17 @@ const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerH
 
 /* ------------------------------------------------------------------ room */
 
-const WALL_Z = -3.0;
+const WALL_Z = -3.2;
 const RAIL_Y = 1.62;
+const ROOM = { x: 4.35, z: 3.5, h: 3.5 };
+
+// which wall holds which category, and the camera yaw that faces it
+const WALLS = {
+  clothing: { yaw: 0,              nx: 0,  nz: -1, tx: 1,  tz: 0 },
+  shoes:    { yaw: Math.PI / 2,    nx: 1,  nz: 0,  tx: 0,  tz: -1 },
+  caps:     { yaw: -Math.PI / 2,   nx: -1, nz: 0,  tx: 0,  tz: 1 },
+  bags:     { yaw: Math.PI,        nx: 0,  nz: 1,  tx: -1, tz: 0 }
+};
 
 function dottedTexture() {
   const c = document.createElement('canvas');
@@ -114,16 +123,19 @@ function buildRoom() {
   scene.add(lightbox);
 
   // side walls, kept subtle
-  for (const s of [-1, 1]) {
-    const w = new THREE.Mesh(
-      new THREE.PlaneGeometry(16, 5),
-      new THREE.MeshStandardMaterial({ color: '#f0ece5', roughness: 1 })
-    );
-    w.position.set(s * 9, 2.5, 3);
-    w.rotation.y = -s * Math.PI / 2;
+  const wallMat = new THREE.MeshStandardMaterial({ map: dottedTexture(), color: 0xffffff, roughness: 0.95 });
+  for (const sgn of [-1, 1]) {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 5), wallMat);
+    w.position.set(sgn * ROOM.x, 2.5, 0);
+    w.rotation.y = -sgn * Math.PI / 2;
     w.receiveShadow = true;
     scene.add(w);
   }
+  const south = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 5), wallMat);
+  south.position.set(0, 2.5, ROOM.z);
+  south.rotation.y = Math.PI;
+  south.receiveShadow = true;
+  scene.add(south);
 
   // skirting board
   const sk = new THREE.Mesh(
@@ -144,6 +156,115 @@ function buildRoom() {
   );
   brand.position.set(0, 2.34, WALL_Z + 0.012);
   scene.add(brand);
+
+  buildShoeWall();
+  buildCapWall();
+  buildBagWall();
+}
+
+/* --- the reel's other three walls --------------------------------------- */
+
+const cork = () => new THREE.MeshStandardMaterial({ color: '#c8a878', roughness: 0.92 });
+const glass = () => new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, roughness: 0.15, metalness: 0 });
+const wood = () => new THREE.MeshStandardMaterial({ color: '#c69a63', roughness: 0.8 });
+
+function buildShoeWall() {
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.95, 2.9), cork());
+  panel.position.set(ROOM.x - 0.03, 1.95, 0);
+  panel.receiveShadow = true;
+  scene.add(panel);
+
+  for (let row = 0; row < 3; row++) {
+    const y = 2.30 - row * 0.50 - 0.16;
+    for (let col = 0; col < 3; col++) {
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.022, 0.62), glass());
+      sh.position.set(ROOM.x - 0.20, y, (col - 1) * 0.62);
+      scene.add(sh);
+    }
+  }
+
+  // black sign on chains, like the reference
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#15151a'; x.fillRect(0, 0, 512, 128);
+  x.fillStyle = '#f4f2ee';
+  x.font = '700 62px Helvetica, Arial, sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.letterSpacing = '10px';
+  x.fillText('SHOES', 256, 68);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.24, 0.02),
+    [new THREE.MeshStandardMaterial({ color: '#15151a' }), new THREE.MeshStandardMaterial({ color: '#15151a' }),
+     new THREE.MeshStandardMaterial({ color: '#15151a' }), new THREE.MeshStandardMaterial({ color: '#15151a' }),
+     new THREE.MeshStandardMaterial({ map: tex }), new THREE.MeshStandardMaterial({ map: tex })]);
+  sign.position.set(ROOM.x - 0.55, 3.02, -0.95);
+  sign.rotation.y = -Math.PI / 2;
+  scene.add(sign);
+  for (const sgn of [-1, 1]) {
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.34, 6), new THREE.MeshStandardMaterial({ color: '#2a2a2c', metalness: 0.8, roughness: 0.4 }));
+    chain.position.set(ROOM.x - 0.55, 3.31, -0.95 + sgn * 0.36);
+    scene.add(chain);
+  }
+
+  // framed print beside the shoe panel
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.78, 0.58), new THREE.MeshStandardMaterial({ color: '#f7f5f1', roughness: 0.7 }));
+  frame.position.set(ROOM.x - 0.04, 2.05, 1.32);
+  scene.add(frame);
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.68), new THREE.MeshStandardMaterial({ color: '#d9d5cd', roughness: 0.9 }));
+  art.position.set(ROOM.x - 0.06, 2.05, 1.32);
+  art.rotation.y = -Math.PI / 2;
+  scene.add(art);
+}
+
+function buildCapWall() {
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.05, 2.4), cork());
+  board.position.set(-ROOM.x + 0.03, 2.10, 0);
+  board.receiveShadow = true;
+  scene.add(board);
+  // pegboard dots
+  const dotGeo = new THREE.SphereGeometry(0.012, 6, 5);
+  const dotMat = new THREE.MeshStandardMaterial({ color: '#8a7454', roughness: 1 });
+  const dots = new THREE.InstancedMesh(dotGeo, dotMat, 9 * 5);
+  const m = new THREE.Matrix4();
+  let n = 0;
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 9; c++) {
+      m.makeTranslation(-ROOM.x + 0.06, 1.68 + r * 0.21, (c - 4) * 0.20);
+      dots.setMatrixAt(n++, m);
+    }
+  }
+  scene.add(dots);
+
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.7, 0.52), new THREE.MeshStandardMaterial({ color: '#f7f5f1', roughness: 0.7 }));
+  frame.position.set(-ROOM.x + 0.04, 2.0, 1.5);
+  scene.add(frame);
+}
+
+function buildBagWall() {
+  const back = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.9, 0.06), wood());
+  back.position.set(0, 1.55, ROOM.z - 0.03);
+  back.receiveShadow = true;
+  scene.add(back);
+
+  for (const y of [1.72, 1.16]) {
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.05, 0.34), wood());
+    sh.position.set(0, y, ROOM.z - 0.20);
+    sh.receiveShadow = true;
+    scene.add(sh);
+  }
+  const glow = new THREE.PointLight(0xfff0d8, 6, 4, 2);
+  glow.position.set(0, 1.45, ROOM.z - 0.5);
+  scene.add(glow);
+
+  // five hooks for the small bags
+  for (let i = 0; i < 5; i++) {
+    const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.10, 8), new THREE.MeshStandardMaterial({ color: '#2a2a2c', metalness: 0.7, roughness: 0.4 }));
+    hook.position.set((i - 2) * 0.40, 2.66, ROOM.z - 0.10);
+    hook.rotation.x = Math.PI / 2;
+    scene.add(hook);
+  }
 }
 
 let railMat = null;
@@ -201,10 +322,10 @@ function buildHanger(topLocal, hookLocal, z) {
 
 function productSize(p) {
   if (p.category === 'clothing') return 0.86;
-  if (p.category === 'shirts') return 0.84;
-  if (p.category === 'caps') return 0.42;
-  if (p.category === 'shoes') return 0.40;
-  return p.type === 'duffel' ? 0.50 : 0.62;
+  if (p.category === 'caps') return 0.24;
+  if (p.category === 'shoes') return 0.28;
+  if (p.category === 'bags') return p.row === 1 ? 0.46 : 0.30;
+  return 0.6;
 }
 
 function makeItem(p) {
@@ -280,33 +401,66 @@ function makeItem(p) {
 let activeCat = 'clothing';
 let selected = null;
 
-function baseYFor(it) {
+function slotFor(it, i, n) {
   const p = it.data;
-  if (it.hangs) return RAIL_Y - 0.02 - it.h / 2;
-  if (p.category === 'caps') return RAIL_Y - 0.36;
-  if (p.category === 'shoes') return RAIL_Y - 0.40;
-  return RAIL_Y - 0.46;
+  const w = WALLS[p.category] || WALLS.clothing;
+  if (p.category === 'clothing') {
+    const gap = isMobile() ? 0.55 : 0.62;
+    return [(i - (n - 1) / 2) * gap, RAIL_Y - it.h / 2 - 0.02, WALL_Z];
+  }
+  if (p.category === 'shoes') {
+    const row = Math.floor(i / 3), col = i % 3;
+    return [ROOM.x, 2.30 - row * 0.50, (col - 1) * 0.62];
+  }
+  if (p.category === 'caps') {
+    const row = Math.floor(i / 4), col = i % 4;
+    return [-ROOM.x, 2.34 - row * 0.44, (col - 1.5) * 0.44];
+  }
+  // bags: five small bags on hooks, four packs on two shelves
+  if (p.row === 1) {
+    const k = i - 5;
+    const shelf = k < 2 ? 0 : 1;
+    const col = k % 2;
+    return [(col - 0.5) * 0.60, shelf === 0 ? 1.86 : 1.30, ROOM.z];
+  }
+  return [(i - 2) * 0.40, 2.52, ROOM.z];
 }
 
 function layout(animate = true) {
+  if (activeCat === 'store') {
+    const byCat = {};
+    for (const it of items) {
+      const c = it.data.category;
+      byCat[c] = byCat[c] || [];
+      byCat[c].push(it);
+    }
+    for (const c of Object.keys(byCat)) {
+      const list = byCat[c];
+      list.forEach((it, i) => {
+        const [x, y, z] = slotFor(it, i, list.length);
+        it.tx = x; it.ty = y; it.tz = z;
+        it.rotY = (WALLS[c] || WALLS.clothing).yaw + Math.PI;
+        it.ts = 1; it.to = 1;
+      });
+    }
+    if (typeof setCatCamera === 'function') setCatCamera();
+    return;
+  }
   const list = items.filter(it => it.data.category === activeCat);
   const n = list.length;
-  const wide = window.innerWidth > 1100;
-  const gap = isMobile() ? 0.58 : wide ? 0.74 : 0.66;
   list.forEach((it, i) => {
     it.slot = i;
-    const x = (i - (n - 1) / 2) * gap;
-    it.tx = x;
-    it.ty = baseYFor(it);
-    it.tz = 0;
-    it.ts = isMobile() ? 0.92 : 1;
+    const [x, y, z] = slotFor(it, i, n);
+    it.tx = x; it.ty = y; it.tz = z;
+    it.rotY = (WALLS[it.data.category] || WALLS.clothing).yaw + Math.PI;
+    it.ts = isMobile() ? 0.9 : 1;
     it.to = 1;
   });
   items.filter(it => it.data.category !== activeCat).forEach(it => {
     it.to = 0;
     it.ts = 0.9;
-    it.tx = it.px * 1.05;
   });
+  if (typeof setCatCamera === 'function') setCatCamera();
 }
 
 /* ----------------------------------------------------------------- camera */
@@ -314,11 +468,23 @@ function layout(animate = true) {
 const cam = {
   pan: 0, tpan: 0,
   yaw: 0, pitch: 0, tyaw: 0, tpitch: 0,
-  dist: 4.7, tdist: 4.7,
-  pivot: new THREE.Vector3(0, 1.42, WALL_Z),
-  tpivot: new THREE.Vector3(0, 1.42, WALL_Z),
+  dist: 2.9, tdist: 2.9,
+  pivot: new THREE.Vector3(0, 1.5, 0),
+  tpivot: new THREE.Vector3(0, 1.5, 0),
   px: 0, py: 0, tpx: 0, tpy: 0
 };
+
+function setCatCamera() {
+  if (selected) return;
+  const w = WALLS[activeCat];
+  if (activeCat === 'store') {
+    cam.tyaw = -0.72; cam.tdist = isMobile() ? 2.6 : 3.05; cam.tpivot.set(0, 1.45, 0);
+    return;
+  }
+  cam.tyaw = w ? w.yaw : 0;
+  cam.tdist = isMobile() ? 2.35 : 3.0;
+  cam.tpivot.set(0, 1.5, 0);
+}
 
 function updateCamera(dt) {
   cam.yaw += (cam.tyaw - cam.yaw) * Math.min(1, dt * 6);
@@ -364,7 +530,7 @@ function onPointerMove(e) {
     if (isMobile()) {
       cam.tpan = THREE.MathUtils.clamp(cam.tpan + dx * 0.0045, -1.5, 1.5);
     } else {
-      cam.tyaw = THREE.MathUtils.clamp(cam.tyaw - dx * 0.0016, -0.34, 0.34);
+      cam.tyaw = cam.tyaw - dx * 0.0035;
       cam.tpitch = THREE.MathUtils.clamp(cam.tpitch + dy * 0.0011, -0.10, 0.13);
     }
   }
@@ -455,6 +621,7 @@ const el = {
 let chosenSize = null;
 
 function catLabel(c) {
+  if (c === 'store') return 'Store';
   return { clothing: 'Clothing', shirts: 'Shirts', shoes: 'Shoes', caps: 'Caps', bags: 'Bags' }[c];
 }
 
@@ -499,9 +666,12 @@ function openProduct(it) {
   hoverEl.classList.remove('show');
 
   cam.tdist = isMobile() ? 3.9 : 3.9;
-  cam.tpivot.x = isMobile() ? 0 : -0.62;
-  cam.tpivot.y = isMobile() ? 0.85 : (p.category === 'caps' || p.category === 'shoes' ? 1.30 : 1.42);
-  cam.tyaw = 0;
+  const w = WALLS[p.category] || WALLS.clothing;
+  const ip = it.group.position;
+  const off = isMobile() ? 0 : 0.34;
+  cam.tpivot.set(ip.x + w.tx * off, ip.y + (isMobile() ? 0.05 : 0.02), ip.z + w.tz * off);
+  cam.tyaw = w.yaw;
+  cam.tdist = isMobile() ? 1.85 : 2.05;
   cam.tpitch = 0;
   cam.tpx = 0; cam.tpy = 0;
   if (first) el.hint.classList.add('gone');
@@ -515,9 +685,7 @@ function closeProduct() {
   document.body.classList.remove('is-open');
   el.prev.classList.remove('show');
   el.next.classList.remove('show');
-  cam.tdist = isMobile() ? 3.6 : 4.7;
-  cam.tpivot.x = 0;
-  cam.tpivot.y = isMobile() ? 1.52 : 1.42;
+  setCatCamera();
 }
 
 function step(dir) {
@@ -596,10 +764,10 @@ function tick() {
     let tx = it.tx, ty = it.ty, tz = it.tz, ts = it.ts, to = it.to;
 
     if (isSel) {
-      tx = isMobile() ? 0 : -0.88;
-      ty = (it.data.category === 'caps' || it.data.category === 'shoes') ? 1.28 : 1.40;
-      tz = 0.95;
-      ts = isMobile() ? 0.85 : 1.5;
+      tx = it.tx;
+      ty = it.ty;
+      tz = 0.35;
+      ts = isMobile() ? 0.95 : 1.22;
       to = 1;
     } else if (selected) {
       to = 0;
@@ -619,9 +787,17 @@ function tick() {
     it.op += (to - it.op) * f;
 
     const sway = Math.sin(t * 0.7 + it.sway) * 0.006;
-    it.group.position.set(it.px, it.py + (isSel ? Math.sin(t * 1.1) * 0.004 : 0), WALL_Z + 0.16 + it.pz);
+    const w = WALLS[it.data.category] || WALLS.clothing;
+    const off = 0.10 + it.pz;
+    it.group.position.set(
+      it.px + w.nx * off,
+      it.py + (isSel ? Math.sin(t * 1.1) * 0.004 : 0),
+      it.pz !== undefined && w.nz !== 0 ? it.pz : it.pz
+    );
+    it.group.position.x = it.px + w.nx * off;
+    it.group.position.z = it.tz + w.nz * off;
     it.group.rotation.z = sway * (it.hangs ? 1 : 0.4);
-    it.group.rotation.y = (isSel ? 0.06 : 0) + Math.sin(t * 0.5 + it.sway) * 0.008;
+    it.group.rotation.y = (it.rotY || 0) + Math.sin(t * 0.5 + it.sway) * 0.008;
     it.group.scale.setScalar(it.sc);
     it.mesh.material.opacity = it.op;
     it.group.visible = it.op > 0.02;
@@ -716,9 +892,8 @@ async function boot() {
   PRODUCTS.forEach(makeItem);
   camera.fov = isMobile() ? 52 : 40;
   camera.updateProjectionMatrix();
-  cam.dist = cam.tdist = isMobile() ? 3.6 : 4.7;
-  cam.tpivot.y = isMobile() ? 1.52 : 1.42;
   layout(false);
+  cam.dist = cam.tdist; cam.yaw = cam.tyaw; cam.pivot.copy(cam.tpivot);
   // start each item at its target so nothing flies in on load
   for (const it of items) {
     it.px = it.tx; it.py = it.ty; it.pz = it.tz; it.sc = it.ts; it.op = it.to;
