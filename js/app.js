@@ -405,7 +405,7 @@ function slotFor(it, i, n) {
   const p = it.data;
   const w = WALLS[p.category] || WALLS.clothing;
   if (p.category === 'clothing') {
-    const gap = isMobile() ? 0.55 : 0.43;
+    const gap = isMobile() ? 0.60 : 0.52;
     return [(i - (n - 1) / 2) * gap, RAIL_Y - it.h / 2 - 0.02, WALL_Z + 0.12];
   }
   if (p.category === 'shoes') {
@@ -482,7 +482,7 @@ function setCatCamera() {
     return;
   }
   cam.tyaw = w ? w.camYaw : 0;
-  const D = { clothing: 0.9, shoes: 0.9, caps: 0.9, bags: 0.9 }[activeCat] || 0.9;
+  const D = { clothing: 1.8, shoes: 0.9, caps: 0.9, bags: 0.9 }[activeCat] || 0.9;
   cam.tdist = isMobile() ? 0.55 : D;
   cam.tpivot.set(0, 1.5, 0);
   if (INSTANT) { cam.dist = cam.tdist; cam.yaw = cam.tyaw; cam.pivot.copy(cam.tpivot); }
