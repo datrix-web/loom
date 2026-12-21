@@ -151,10 +151,10 @@ function buildRoom() {
   brandTex.colorSpace = THREE.SRGBColorSpace;
   brandTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const brand = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.05, 0.615),
+    new THREE.PlaneGeometry(3.4, 0.86),
     new THREE.MeshBasicMaterial({ map: brandTex, transparent: true, depthWrite: false })
   );
-  brand.position.set(0, 2.34, WALL_Z + 0.012);
+  brand.position.set(0, 1.89, WALL_Z + 0.012);
   scene.add(brand);
 
   buildShoeWall();
@@ -328,6 +328,20 @@ function productSize(p) {
   return 0.6;
 }
 
+const softShadowTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 4, 64, 64, 62);
+  g.addColorStop(0, 'rgba(40,36,30,0.55)');
+  g.addColorStop(0.55, 'rgba(40,36,30,0.22)');
+  g.addColorStop(1, 'rgba(40,36,30,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
 function makeItem(p) {
   let tex, canvas = null, aspect = p.aspect;
   if (p.photo) {
@@ -342,6 +356,7 @@ function makeItem(p) {
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   const h = productSize(p);
+  if (p.category === 'clothing') aspect = Math.min(aspect, 0.68);
   const w = h * aspect;
   const geo = new THREE.PlaneGeometry(w, h, 26, 26);
 
@@ -372,6 +387,13 @@ function makeItem(p) {
 
   const group = new THREE.Group();
   group.add(mesh);
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(w * 1.9, h * 1.25),
+    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.5 })
+  );
+  shadow.position.set(0, -h * 0.04, -0.075);
+  group.add(shadow);
 
   const hangs = ['clothing', 'shirts'].includes(p.category) && p.hanger !== false;
   if (hangs) {
@@ -406,7 +428,7 @@ function slotFor(it, i, n) {
   const p = it.data;
   const w = WALLS[p.category] || WALLS.clothing;
   if (p.category === 'clothing') {
-    const gap = isMobile() ? 0.60 : 0.52;
+    const gap = isMobile() ? 0.50 : 0.42;
     return [(i - (n - 1) / 2) * gap, RAIL_Y - it.h / 2 - 0.02, WALL_Z + 0.12];
   }
   if (p.category === 'shoes') {
@@ -483,9 +505,20 @@ function setCatCamera() {
     return;
   }
   cam.tyaw = w ? w.camYaw : 0;
-  const D = { clothing: 1.8, shoes: 0.9, caps: 0.9, bags: 0.9 }[activeCat] || 0.9;
-  cam.tdist = isMobile() ? 0.55 : D;
-  cam.tpivot.set(0, 1.5, 0);
+  if (activeCat === 'clothing') {
+    // fit the whole rail to the frame width and put the rail 32% down the frame
+    const gap = isMobile() ? 0.50 : 0.42;
+    const row = 9 * gap + 0.58;
+    const aspect = window.innerWidth / window.innerHeight;
+    const halfFov = Math.tan(camera.fov * Math.PI / 360);
+    const dist = (row * 1.06 / 2) / (halfFov * aspect);
+    cam.tdist = WALL_Z + dist;
+    cam.tpivot.set(0, RAIL_Y - dist * halfFov * 0.36, 0);
+  } else {
+    const D = { shoes: 0.9, caps: 0.9, bags: 0.9 }[activeCat] || 0.9;
+    cam.tdist = isMobile() ? 0.55 : D;
+    cam.tpivot.set(0, 1.5, 0);
+  }
   if (INSTANT) { cam.dist = cam.tdist; cam.yaw = cam.tyaw; cam.pivot.copy(cam.tpivot); }
 }
 
