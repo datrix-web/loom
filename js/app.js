@@ -47,13 +47,17 @@ function dottedTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 512;
   const x = c.getContext('2d');
-  x.fillStyle = '#f5f2ec';
+  const grad = x.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, '#fbf8f2');
+  grad.addColorStop(0.55, '#f3efe7');
+  grad.addColorStop(1, '#e8e2d7');
+  x.fillStyle = grad;
   x.fillRect(0, 0, 512, 512);
-  x.fillStyle = 'rgba(120,110,95,0.10)';
+  x.fillStyle = 'rgba(120,110,95,0.16)';
   for (let j = 0; j < 32; j++) {
     for (let i = 0; i < 32; i++) {
       x.beginPath();
-      x.arc(i * 16 + 8 + (j % 2) * 8, j * 16 + 8, 1.15, 0, Math.PI * 2);
+      x.arc(i * 16 + 8 + (j % 2) * 8, j * 16 + 8, 1.4, 0, Math.PI * 2);
       x.fill();
     }
   }
@@ -151,10 +155,10 @@ function buildRoom() {
   brandTex.colorSpace = THREE.SRGBColorSpace;
   brandTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const brand = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.4, 0.86),
+    new THREE.PlaneGeometry(1.06, 0.26),
     new THREE.MeshBasicMaterial({ map: brandTex, transparent: true, depthWrite: false })
   );
-  brand.position.set(0, 1.89, WALL_Z + 0.012);
+  brand.position.set(0, 1.94, WALL_Z + 0.012);
   scene.add(brand);
 
   buildShoeWall();
@@ -304,7 +308,7 @@ const hookMat = new THREE.MeshStandardMaterial({ color: '#8d8d90', roughness: 0.
 
 function buildHanger(topLocal, hookLocal, z) {
   const g = new THREE.Group();
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.018, 0.026), woodMat);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.028, 0.03), woodMat);
   bar.position.set(0, topLocal, z - 0.012);
   bar.castShadow = true;
   g.add(bar);
@@ -321,7 +325,7 @@ function buildHanger(topLocal, hookLocal, z) {
 }
 
 function productSize(p) {
-  if (p.category === 'clothing') return 0.86;
+  if (p.category === 'clothing') return isMobile() ? 0.92 : 1.30;
   if (p.category === 'caps') return 0.24;
   if (p.category === 'shoes') return 0.28;
   if (p.category === 'bags') return p.row === 1 ? 0.46 : 0.30;
@@ -356,7 +360,7 @@ function makeItem(p) {
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   const h = productSize(p);
-  if (p.category === 'clothing') aspect = Math.min(aspect, 0.68);
+  if (p.category === 'clothing') aspect = Math.min(aspect, 0.45);
   const w = h * aspect;
   const geo = new THREE.PlaneGeometry(w, h, 26, 26);
 
@@ -389,10 +393,10 @@ function makeItem(p) {
   group.add(mesh);
 
   const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(w * 1.9, h * 1.25),
-    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.5 })
+    new THREE.PlaneGeometry(w * 2.2, h * 1.15),
+    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.42 })
   );
-  shadow.position.set(0, -h * 0.04, -0.075);
+  shadow.position.set(0, -h * 0.10, -0.075);
   group.add(shadow);
 
   const hangs = ['clothing', 'shirts'].includes(p.category) && p.hanger !== false;
@@ -428,7 +432,7 @@ function slotFor(it, i, n) {
   const p = it.data;
   const w = WALLS[p.category] || WALLS.clothing;
   if (p.category === 'clothing') {
-    const gap = isMobile() ? 0.50 : 0.42;
+    const gap = isMobile() ? 0.18 : 0.315;
     return [(i - (n - 1) / 2) * gap, RAIL_Y - it.h / 2 - 0.02, WALL_Z + 0.12];
   }
   if (p.category === 'shoes') {
@@ -507,13 +511,14 @@ function setCatCamera() {
   cam.tyaw = w ? w.camYaw : 0;
   if (activeCat === 'clothing') {
     // fit the whole rail to the frame width and put the rail 32% down the frame
-    const gap = isMobile() ? 0.50 : 0.42;
-    const row = 9 * gap + 0.58;
+    const gap = isMobile() ? 0.18 : 0.315;
+    const row = 9 * gap + 0.46;
     const aspect = window.innerWidth / window.innerHeight;
     const halfFov = Math.tan(camera.fov * Math.PI / 360);
-    const dist = (row * 1.06 / 2) / (halfFov * aspect);
-    cam.tdist = WALL_Z + dist;
-    cam.tpivot.set(0, RAIL_Y - dist * halfFov * 0.36, 0);
+    let dist = (row * 1.16 / 2) / (halfFov * aspect);
+    dist = Math.min(dist, 6.4);
+    cam.tdist = dist;
+    cam.tpivot.set(0, RAIL_Y - dist * halfFov * 0.36, WALL_Z);
   } else {
     const D = { shoes: 0.9, caps: 0.9, bags: 0.9 }[activeCat] || 0.9;
     cam.tdist = isMobile() ? 0.55 : D;
@@ -701,13 +706,17 @@ function openProduct(it) {
   el.next.classList.add('show');
   hoverEl.classList.remove('show');
 
-  cam.tdist = isMobile() ? 3.9 : 3.9;
   const w = WALLS[p.category] || WALLS.clothing;
   const ip = it.group.position;
-  const off = isMobile() ? 0 : 0.34;
-  cam.tpivot.set(ip.x + w.tx * off, ip.y + (isMobile() ? 0.05 : 0.02), ip.z + w.tz * off);
-  cam.tyaw = w.yaw;
-  cam.tdist = isMobile() ? 1.85 : 2.05;
+  const halfFov = Math.tan(camera.fov * Math.PI / 360);
+  const aspect = window.innerWidth / window.innerHeight;
+  const wantH = isMobile() ? 0.40 : 0.49;
+  const dist = Math.max(0.6, it.h / (2 * halfFov * wantH));
+  cam.tpivot.set(ip.x, ip.y + 0.02, ip.z);
+  cam.tyaw = w.camYaw;
+  cam.tdist = dist;
+  const visW = 2 * dist * halfFov * aspect;
+  cam.tpan = isMobile() ? 0 : 0.26 * visW;
   cam.tpitch = 0;
   cam.tpx = 0; cam.tpy = 0;
   if (first) el.hint.classList.add('gone');
