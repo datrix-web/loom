@@ -37,10 +37,10 @@ const ROOM = { x: 4.35, z: 3.5, h: 3.5 };
 
 // which wall holds which category, and the camera yaw that faces it
 const WALLS = {
-  clothing: { yaw: 0,              nx: 0,  nz: -1, tx: 1,  tz: 0 },
-  shoes:    { yaw: Math.PI / 2,    nx: 1,  nz: 0,  tx: 0,  tz: -1 },
-  caps:     { yaw: -Math.PI / 2,   nx: -1, nz: 0,  tx: 0,  tz: 1 },
-  bags:     { yaw: Math.PI,        nx: 0,  nz: 1,  tx: -1, tz: 0 }
+  clothing: { yaw: 0,            camYaw: 0,             nx: 0,  nz: -1, tx: 1,  tz: 0 },
+  shoes:    { yaw: Math.PI / 2,  camYaw: -Math.PI / 2,  nx: 1,  nz: 0,  tx: 0,  tz: -1 },
+  caps:     { yaw: -Math.PI / 2, camYaw: Math.PI / 2,   nx: -1, nz: 0,  tx: 0,  tz: 1 },
+  bags:     { yaw: 0,            camYaw: Math.PI,       nx: 0,  nz: 1,  tx: -1, tz: 0 }
 };
 
 function dottedTexture() {
@@ -405,25 +405,25 @@ function slotFor(it, i, n) {
   const p = it.data;
   const w = WALLS[p.category] || WALLS.clothing;
   if (p.category === 'clothing') {
-    const gap = isMobile() ? 0.55 : 0.62;
-    return [(i - (n - 1) / 2) * gap, RAIL_Y - it.h / 2 - 0.02, WALL_Z];
+    const gap = isMobile() ? 0.55 : 0.43;
+    return [(i - (n - 1) / 2) * gap, RAIL_Y - it.h / 2 - 0.02, WALL_Z + 0.12];
   }
   if (p.category === 'shoes') {
     const row = Math.floor(i / 3), col = i % 3;
-    return [ROOM.x, 2.30 - row * 0.50, (col - 1) * 0.62];
+    return [ROOM.x - 0.26, 2.30 - row * 0.50 - 0.14 + it.h / 2, (col - 1) * 0.62];
   }
   if (p.category === 'caps') {
     const row = Math.floor(i / 4), col = i % 4;
-    return [-ROOM.x, 2.34 - row * 0.44, (col - 1.5) * 0.44];
+    return [-ROOM.x + 0.14, 2.34 - row * 0.44, (col - 1.5) * 0.44];
   }
   // bags: five small bags on hooks, four packs on two shelves
   if (p.row === 1) {
     const k = i - 5;
     const shelf = k < 2 ? 0 : 1;
     const col = k % 2;
-    return [(col - 0.5) * 0.60, shelf === 0 ? 1.86 : 1.30, ROOM.z];
+    return [(col - 0.5) * 0.60, (shelf === 0 ? 1.745 : 1.185) + it.h / 2, ROOM.z - 0.26];
   }
-  return [(i - 2) * 0.40, 2.52, ROOM.z];
+  return [(i - 2) * 0.40, 2.52, ROOM.z - 0.18];
 }
 
 function layout(animate = true) {
@@ -478,12 +478,14 @@ function setCatCamera() {
   if (selected) return;
   const w = WALLS[activeCat];
   if (activeCat === 'store') {
-    cam.tyaw = -0.72; cam.tdist = isMobile() ? 2.6 : 3.05; cam.tpivot.set(0, 1.45, 0);
+    cam.tyaw = -0.72; cam.tdist = isMobile() ? 3.4 : 3.0; cam.tpivot.set(0, 1.45, 0);
     return;
   }
-  cam.tyaw = w ? w.yaw : 0;
-  cam.tdist = isMobile() ? 2.35 : 3.0;
+  cam.tyaw = w ? w.camYaw : 0;
+  const D = { clothing: 0.9, shoes: 0.9, caps: 0.9, bags: 0.9 }[activeCat] || 0.9;
+  cam.tdist = isMobile() ? 0.55 : D;
   cam.tpivot.set(0, 1.5, 0);
+  if (INSTANT) { cam.dist = cam.tdist; cam.yaw = cam.tyaw; cam.pivot.copy(cam.tpivot); }
 }
 
 function updateCamera(dt) {
@@ -818,7 +820,19 @@ function tick() {
       item: { px: it.px.toFixed(2), py: it.py.toFixed(2), pz: it.pz.toFixed(2), sc: it.sc.toFixed(2), h: it.h, w: it.w.toFixed(2) },
       geo: it.mesh.geometry.parameters,
       win: [window.innerWidth, window.innerHeight], dpr: window.devicePixelRatio,
-      size: [renderer.domElement.width, renderer.domElement.height]
+      size: [renderer.domElement.width, renderer.domElement.height],
+      aspect: camera.aspect,
+      perItem: items.filter(i=>i.data.category===activeCat).map(i=>({id:i.data.id, px:+i.px.toFixed(2), op:+i.op.toFixed(2), to:i.to, ts:i.ts, tex:!!(i.tex&&i.tex.image)})),
+      measure: (() => {
+        const vis = items.filter(i => i.to > 0.5);
+        if (!vis.length) return null;
+        const bb = new THREE.Box3();
+        vis.forEach(i => bb.expandByObject(i.group));
+        const sz = bb.getSize(new THREE.Vector3());
+        const a = bb.min.clone().project(camera), b = bb.max.clone().project(camera);
+        return { n: vis.length, w: +sz.x.toFixed(2), h: +sz.y.toFixed(2),
+                 ndcW: +Math.abs(b.x - a.x).toFixed(3), ndcH: +Math.abs(b.y - a.y).toFixed(3) };
+      })()
     }, null, 1);
   }
   updateHoverLabel();
