@@ -308,10 +308,16 @@ const hookMat = new THREE.MeshStandardMaterial({ color: '#8d8d90', roughness: 0.
 
 function buildHanger(topLocal, hookLocal, z) {
   const g = new THREE.Group();
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.028, 0.03), woodMat);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.032, 0.034), woodMat);
   bar.position.set(0, topLocal, z - 0.012);
   bar.castShadow = true;
   g.add(bar);
+  for (const sgn of [-1, 1]) {
+    const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.026, 0.03), woodMat);
+    shoulder.position.set(sgn * 0.115, topLocal - 0.045, z - 0.012);
+    shoulder.rotation.z = sgn * 0.5;
+    g.add(shoulder);
+  }
 
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, Math.max(0.02, hookLocal - topLocal - 0.02), 8), hookMat);
   stem.position.set(0, (topLocal + hookLocal) / 2, z);
@@ -359,8 +365,11 @@ function makeItem(p) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-  const h = productSize(p);
-  if (p.category === 'clothing') aspect = Math.min(aspect, 0.45);
+  let h = productSize(p);
+  if (p.category === 'clothing') {
+    const slotW = isMobile() ? 0.17 : 0.29;
+    h = Math.min(h, slotW / Math.max(aspect, 0.05));
+  }
   const w = h * aspect;
   const geo = new THREE.PlaneGeometry(w, h, 26, 26);
 
@@ -394,9 +403,9 @@ function makeItem(p) {
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(w * 2.2, h * 1.15),
-    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.42 })
+    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.6 })
   );
-  shadow.position.set(0, -h * 0.10, -0.075);
+  shadow.position.set(0, -h * 0.14, -0.072);
   group.add(shadow);
 
   const hangs = ['clothing', 'shirts'].includes(p.category) && p.hanger !== false;
