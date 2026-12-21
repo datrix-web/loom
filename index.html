@@ -1,1 +1,73 @@
-<!doctype html><title>LOOM</title><h1>placeholder</h1>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LOOM — Virtual Store</title>
+<meta name="description" content="LOOM Virtual Store — a 3D room where the rail is the catalogue. Pick a piece, open it, add it to your bag.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="stage" class="stage"></div>
+
+<header class="brand">
+  <div class="brand-name">LOOM</div>
+  <div class="brand-sub">VIRTUAL STORE</div>
+</header>
+
+<div class="bag" id="bag">
+  <span class="bag-label">Bag</span>
+  <span class="bag-count" id="bagcount">0</span>
+</div>
+
+<div class="hint" id="hint">Drag to look around &nbsp;·&nbsp; click a piece to open it</div>
+
+<div class="hover-label" id="hoverlabel" aria-hidden="true"></div>
+
+<nav class="cats" id="cats" aria-label="Categories">
+  <button class="cat" data-cat="shoes">Shoes</button>
+  <button class="cat is-active" data-cat="clothing">Clothing</button>
+  <button class="cat" data-cat="caps">Caps</button>
+  <button class="cat" data-cat="bags">Bags</button>
+  <button class="cat" data-cat="shirts">Shirts</button>
+</nav>
+
+<button class="arrow arrow-prev" id="prev" aria-label="Previous piece">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</button>
+<button class="arrow arrow-next" id="next" aria-label="Next piece">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+</button>
+
+<aside class="panel" id="panel" aria-hidden="true">
+  <button class="panel-close" id="close" aria-label="Close">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <div class="panel-top">
+    <div class="panel-cat" id="pcat">Clothing</div>
+    <div class="panel-thumb"><img id="pthumb" alt=""></div>
+  </div>
+  <h1 class="panel-title" id="ptitle">Product</h1>
+  <div class="panel-price" id="pprice">$0.00</div>
+  <div class="panel-color" id="pcolor">Colour</div>
+  <div class="panel-divider"></div>
+  <div class="size-label">Select size</div>
+  <div class="sizes" id="sizes"></div>
+  <button class="add" id="add">Add to bag</button>
+  <div class="panel-note">Free shipping &nbsp;·&nbsp; 30-day returns</div>
+</aside>
+
+<div class="toast" id="toast">Added to bag</div>
+
+<footer class="foot">Built by <span>Datrix</span></footer>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js" } }
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
