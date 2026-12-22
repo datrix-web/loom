@@ -28,9 +28,27 @@ function prepare(root) {
   root.traverse((o) => {
     if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
     const pos = o.geometry.attributes.position;
+    let yMin = Infinity;
+    for (let i = 0; i < pos.count; i++) yMin = Math.min(yMin, pos.getY(i));
+    const hemBand = raw0.y * 0.16;
     for (let i = 0; i < pos.count; i++) {
-      const t = (pos.getY(i) - pc.y) / Math.max(0.001, raw0.y); // -0.5 hem .. +0.5 shoulder
-      pos.setX(i, pos.getX(i) * (1 + 0.34 * t));
+      const y = pos.getY(i);
+      const t = (y - pc.y) / Math.max(0.001, raw0.y); // -0.5 hem .. +0.5 shoulder
+      // shoulders out, waist in: the silhouette a hanging jacket has, not a straight tube
+      const waist = 1 - 0.07 * Math.exp(-((t + 0.02) * (t + 0.02)) / 0.045);
+      let x = pos.getX(i) * (1 + 0.44 * t) * waist;
+      let z = pos.getZ(i);
+      // a real hem is not a straight cut: the last stretch of fabric rolls forward and
+      // breaks in soft waves, which is what stops the piece reading as a cut-out
+      const b = (yMin + hemBand - y) / hemBand;
+      if (b > 0) {
+        const w = b * b;
+        z += raw0.y * 0.020 * w;
+        x *= 1 + 0.05 * w;
+        z += raw0.y * 0.010 * w * Math.sin(x * 26.0);
+      }
+      pos.setX(i, x);
+      pos.setZ(i, z);
     }
     pos.needsUpdate = true;
     o.geometry.computeVertexNormals();

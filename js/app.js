@@ -53,10 +53,10 @@ function dottedTexture() {
   c.width = c.height = 512;
   const x = c.getContext('2d');
   const grad = x.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#c8bfb0');
-  grad.addColorStop(0.35, '#d0c8b9');
-  grad.addColorStop(0.60, '#d4ccbd');
-  grad.addColorStop(1, '#cbc2b3');
+  grad.addColorStop(0, '#ddd6ca');
+  grad.addColorStop(0.35, '#e4ded2');
+  grad.addColorStop(0.60, '#e7e1d5');
+  grad.addColorStop(1, '#dfd8cb');
   x.fillStyle = grad;
   x.fillRect(0, 0, 512, 512);
   // a soft diagonal weave, so the wall reads as fabric-backed board rather than paper
@@ -115,7 +115,7 @@ function buildRoom() {
   // back wall
   const wall = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 7),
-    new THREE.MeshStandardMaterial({ map: dottedTexture(), color: 0xffffff, roughness: 0.95, metalness: 0 })
+    (() => { const t = dottedTexture(); return new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.95, metalness: 0, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.16 }); })()
   );
   wall.position.set(0, 1.5, WALL_Z);
   wall.receiveShadow = true;
@@ -127,12 +127,12 @@ function buildRoom() {
   shadeCanvas.width = 4; shadeCanvas.height = 512;
   const sx2 = shadeCanvas.getContext('2d');
   const sg = sx2.createLinearGradient(0, 0, 0, 512);
-  sg.addColorStop(0.00, 'rgba(74,64,50,0.30)');
-  sg.addColorStop(0.18, 'rgba(96,86,70,0.16)');
+  sg.addColorStop(0.00, 'rgba(74,64,50,0.15)');
+  sg.addColorStop(0.18, 'rgba(96,86,70,0.08)');
   sg.addColorStop(0.34, 'rgba(120,110,92,0.04)');
   sg.addColorStop(0.46, 'rgba(255,252,244,0.16)');
   sg.addColorStop(0.56, 'rgba(255,252,244,0.05)');
-  sg.addColorStop(0.72, 'rgba(104,92,74,0.10)');
+  sg.addColorStop(0.72, 'rgba(104,92,74,0.02)');
   sg.addColorStop(0.88, 'rgba(88,76,60,0.16)');
   sg.addColorStop(1.00, 'rgba(78,66,52,0.20)');
   sx2.fillStyle = sg; sx2.fillRect(0, 0, 4, 512);
@@ -203,7 +203,7 @@ function buildRoom() {
     new THREE.PlaneGeometry(2.52, 0.62),
     new THREE.MeshBasicMaterial({ map: brandTex, transparent: true, depthWrite: false })
   );
-  brand.position.set(0, 1.94, WALL_Z + 0.012);
+  brand.position.set(0, 1.87, WALL_Z + 0.012);
   scene.add(brand);
   brandMesh = brand;
 
@@ -321,7 +321,7 @@ let railMat = null;
 let brandMesh = null;
 function fitBrand(visW) {
   if (!brandMesh) return;
-  const k = (visW * 0.33) / 1.372;
+  const k = (visW * 0.315) / 1.372;
   brandMesh.scale.set(k, k, 1);
 }
 function buildRail() {
@@ -512,9 +512,9 @@ function makeItem(p) {
       // a model gets the soft smear only: its own cast shadow rakes across the wall at an
       // angle the reference never shows
       drop.material.opacity = 0;
-      shadow.material.opacity = 0.30;
-      shadow.scale.set(1.05, 1.05, 1);
-      shadow.position.y = -h * 0.5;
+      shadow.material.opacity = 0.24;
+      shadow.scale.set(1.30, 1.65, 1);
+      shadow.position.y = -h * 0.62;
       group.add(shadow);
       model3d.traverse((o) => { o.castShadow = false; });
     }
@@ -676,6 +676,7 @@ function fitModels() {
     const bb = new THREE.Box3().setFromObject(it.model);
     it.h = Math.max(0.02, bb.max.y - bb.min.y);
     it.w = Math.max(0.02, bb.max.x - bb.min.x);
+    it.baseSX = it.model.scale.x;
   }
   fitHangers();
 }
@@ -713,17 +714,17 @@ function maybeFit() {
   // widths change the slot pitch, which changes where each piece sits in the frame, so fit and
   // lay out together twice and let the two settle on each other
   for (let pass = 0; pass < 3; pass++) {
-    // render once so the camera's world and projection matrices are the ones the page draws
-    // with; measuring before that is what made the row land at a different size on each load
-    renderer.render(scene, camera);
     fitModels();
     layout(false);
+    camera.updateMatrixWorld(true);
+    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
   }
   // snap to the new layout so a still taken straight after the fit is never half-moved
   for (const it of items) {
     it.px = it.tx; it.py = it.ty; it.sc = it.ts; it.op = it.to;
   }
   fittedFor = key;
+  if (!new URLSearchParams(location.search).has('skel')) document.body.classList.add('ready');
 }
 
 function layout(animate = true) {
@@ -879,7 +880,7 @@ function updateHoverLabel() {
   if (!hovered || selected) return;
   const v = new THREE.Vector3();
   hovered.mesh.getWorldPosition(v);
-  v.y -= hovered.h * 0.5 * (hovered.sc || 1) * (hovered.model ? 1.12 : 1) + (hovered.model ? 0.06 : 0.11);
+  v.y -= hovered.h * 0.5 * (hovered.sc || 1) * (hovered.model ? 1.02 : 1) + (hovered.model ? 0.035 : 0.11);
   v.project(camera);
   const x = (v.x * 0.5 + 0.5) * window.innerWidth;
   // never let the name slide under the nav pill, however far the hem drops
@@ -1114,7 +1115,7 @@ function tick() {
       const k2 = cl.indexOf(it);
       if (k2 >= 0 && k2 !== rIdx) {
         const d = k2 - rIdx, ad = Math.abs(d);
-        const fall = ad === 1 ? (it.model ? 0.34 : 0.18) : 0;
+        const fall = ad === 1 ? (it.model ? 0.55 : 0.18) : 0;
         tx += Math.sign(d) * fall * (it.w * it.sx) * (REVEAL_SCALE - 1) * 0.5 * (reveal.pz / (reveal.model ? 0.85 : 0.30) || 0);
       }
     }
@@ -1176,11 +1177,14 @@ function tick() {
       it.group.rotation.y = (it.rotY || 0) + Math.sin(t * 0.5 + it.sway) * 0.008 - 0.26 * hr;
     }
     if (it.model) {
-      const k = 1 + 0.25 * hr;
+      const k = 1 + 0.12 * hr;
       // the rest pose squashes x so ten pieces fit the rail side-on; turned to face the
       // viewer the same garment is far wider, so the slimming comes back out on hover
-      const kx = k * (1 + 1.55 * hr);
-      it.group.scale.set(it.sc * kx, it.sc * k, it.sc * k);
+      it.group.scale.set(it.sc * k, it.sc * k, it.sc * k);
+      // the rest pose squashes x so ten pieces fit the rail side-on; turned to face the
+      // viewer the same garment is far wider, so the slimming comes back out on the model
+      // alone - the hanger and its shadow stay the size a real one is
+      if (it.baseSX) it.model.scale.x = it.baseSX * (1 + 1.15 * hr);
     } else {
       const esx = (it.sx || 1) + (1.5 - (it.sx || 1)) * hr;
       it.group.scale.set(it.sc * esx, it.sc, it.sc);

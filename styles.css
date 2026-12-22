@@ -19,6 +19,12 @@ body{
 }
 .stage{position:fixed;inset:0;z-index:0}
 .stage canvas{display:block;width:100%;height:100%;touch-action:none}
+/* the reel's wall falls away at the edges: a soft vignette over the whole stage */
+.stage::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 78% 68% at 50% 42%, rgba(0,0,0,0) 42%, rgba(58,48,36,0.13) 78%, rgba(58,48,36,0.25) 100%);
+}
+
 
 /* ---------- brand ---------- */
 .brand{
@@ -61,9 +67,8 @@ body.is-open .brand{opacity:0;transform:translateX(-50%) translateY(-6px)}
 /* ---------- hover label ---------- */
 .hover-label{
   position:fixed;z-index:5;transform:translate(-50%,0);
-  font-size:12.5px;color:#33312c;letter-spacing:.01em;white-space:nowrap;
-  background:rgba(255,253,248,.82);padding:5px 11px;border-radius:999px;
-  box-shadow:0 2px 10px rgba(60,50,35,.10);
+  font-size:13px;color:#3b3833;letter-spacing:.015em;white-space:nowrap;
+  text-shadow:0 1px 6px rgba(255,253,248,.75);
   opacity:0;transition:opacity .25s ease;pointer-events:none;
 }
 .hover-label.show{opacity:1}
@@ -215,3 +220,21 @@ body.is-open .arrow-prev{left:clamp(18px,4vw,64px)}
     radial-gradient(120% 90% at 50% 42%, rgba(0,0,0,0) 52%, rgba(40,34,26,0.05) 80%, rgba(30,25,18,0.11) 100%),
     linear-gradient(to bottom, rgba(60,52,40,0.05), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 78%, rgba(60,52,40,0.06));
 }
+/* ---------- cold-load skeleton: the rail is never an empty wall ---------- */
+.rail-skel{
+  position:fixed;left:0;right:0;top:31.5%;height:31%;
+  display:flex;align-items:flex-start;justify-content:flex-start;
+  gap:1.5vw;padding-left:3.9vw;z-index:1;pointer-events:none;
+  transition:opacity .45s var(--ease);
+}
+.rail-skel i{
+  flex:0 0 7.8vw;height:100%;border-radius:4px 4px 3px 3px;
+  background:linear-gradient(180deg,rgba(150,140,126,.22),rgba(150,140,126,.12) 62%,rgba(150,140,126,.05));
+  filter:blur(1px);animation:skelPulse 1.6s ease-in-out infinite;
+}
+.rail-skel i:nth-child(2n){animation-delay:.2s;height:96%}
+.rail-skel i:nth-child(3n){animation-delay:.4s;height:92%}
+.rail-skel i:nth-child(5n){animation-delay:.6s}
+@keyframes skelPulse{0%,100%{opacity:.55}50%{opacity:1}}
+body.ready .rail-skel{opacity:0}
+body.ready .rail-skel i{animation:none}
