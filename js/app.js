@@ -366,10 +366,6 @@ function makeItem(p) {
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   let h = productSize(p);
-  if (p.category === 'clothing') {
-    const slotW = isMobile() ? 0.17 : 0.29;
-    h = Math.min(h, slotW / Math.max(aspect, 0.05));
-  }
   const w = h * aspect;
   const geo = new THREE.PlaneGeometry(w, h, 26, 26);
 
@@ -414,9 +410,18 @@ function makeItem(p) {
     group.add(hanger);
   }
 
+  // Clothing keeps its natural cut-out proportions; a small yaw turn only tightens the gap between
+  // pieces, it is not what makes them narrow.
+  let yawBase = 0;
+  if (p.category === 'clothing') {
+    const idx = items.filter(x => x.data.category === 'clothing').length;
+    const want = isMobile() ? 0.66 : 0.88;       // on-screen width we want, in world units
+    const nat = Math.max(h * aspect, 0.01);
+    yawBase = (idx % 2 ? -1 : 1) * Math.acos(Math.max(0.55, Math.min(0.95, want / nat)));
+  }
   const it = {
     data: p, group, mesh, canvas, tex,
-    h, w, hangs,
+    h, w, hangs, yawBase,
     slot: 0,
     // live transform
     px: 0, py: 0, pz: 0, sc: 1, op: 1,
@@ -441,7 +446,7 @@ function slotFor(it, i, n) {
   const p = it.data;
   const w = WALLS[p.category] || WALLS.clothing;
   if (p.category === 'clothing') {
-    const gap = isMobile() ? 0.18 : 0.315;
+    const gap = isMobile() ? 0.45 : 0.80;
     return [(i - (n - 1) / 2) * gap, RAIL_Y - it.h / 2 - 0.02, WALL_Z + 0.12];
   }
   if (p.category === 'shoes') {
@@ -475,7 +480,7 @@ function layout(animate = true) {
       list.forEach((it, i) => {
         const [x, y, z] = slotFor(it, i, list.length);
         it.tx = x; it.ty = y; it.tz = z;
-        it.rotY = (WALLS[c] || WALLS.clothing).yaw + Math.PI;
+        it.rotY = (WALLS[c] || WALLS.clothing).yaw + Math.PI + (it.yawBase || 0);
         it.ts = 1; it.to = 1;
       });
     }
@@ -488,7 +493,7 @@ function layout(animate = true) {
     it.slot = i;
     const [x, y, z] = slotFor(it, i, n);
     it.tx = x; it.ty = y; it.tz = z;
-    it.rotY = (WALLS[it.data.category] || WALLS.clothing).yaw + Math.PI;
+    it.rotY = (WALLS[it.data.category] || WALLS.clothing).yaw + Math.PI + (it.yawBase || 0);
     it.ts = isMobile() ? 0.9 : 1;
     it.to = 1;
   });
@@ -519,13 +524,12 @@ function setCatCamera() {
   }
   cam.tyaw = w ? w.camYaw : 0;
   if (activeCat === 'clothing') {
-    // fit the whole rail to the frame width and put the rail 32% down the frame
-    const gap = isMobile() ? 0.18 : 0.315;
-    const row = 9 * gap + 0.46;
-    const aspect = window.innerWidth / window.innerHeight;
+    // the rail runs past both edges of the frame: the distance is set so a piece reads at about
+    // 31% of the frame height, not so that the whole row fits inside the width
+    const hPiece = productSize({ category: 'clothing' });
     const halfFov = Math.tan(camera.fov * Math.PI / 360);
-    let dist = (row * 1.16 / 2) / (halfFov * aspect);
-    dist = Math.min(dist, 6.4);
+    let dist = hPiece / (2 * halfFov * 0.31);
+    dist = Math.min(dist, 8.5);
     cam.tdist = dist;
     cam.tpivot.set(0, RAIL_Y - dist * halfFov * 0.36, WALL_Z);
   } else {
