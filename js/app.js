@@ -289,10 +289,10 @@ function buildBagWall() {
 
 let railMat = null;
 function buildRail() {
-  const metal = new THREE.MeshStandardMaterial({ color: '#2a2a2c', roughness: 0.35, metalness: 0.9, transparent: true, opacity: 1 });
+  const metal = new THREE.MeshStandardMaterial({ color: '#a9a49b', roughness: 0.28, metalness: 0.85, transparent: true, opacity: 1 });
   railMat = metal;
   const len = 6.4;
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 20), metal);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0105, len, 20), metal);
   bar.rotation.z = Math.PI / 2;
   bar.position.set(0, RAIL_Y, WALL_Z + 0.16);
   bar.castShadow = false;
@@ -497,8 +497,18 @@ function slotFor(it, i, n) {
   const p = it.data;
   const w = WALLS[p.category] || WALLS.clothing;
   if (p.category === 'clothing') {
-    const gap = isMobile() ? 0.24 : 0.41;
-    return [(i - (n - 1) / 2) * gap, RAIL_Y - it.h / 2 - 0.02, WALL_Z + 0.12 + (i % 2 ? 0.045 : 0)];
+    // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
+    // fifth of its own width, so the row runs wider than the frame and drags to the ends
+    const R = 0.10;
+    const cl = items.filter((x) => x.data.category === 'clothing');
+    const wOf = (x) => x.w * x.sx;
+    let x = 0;
+    for (let k = 0; k < i && k < cl.length; k++) x += wOf(cl[k]) * (1 + R);
+    x += wOf(it) / 2;
+    let total = 0;
+    for (const c of cl) total += wOf(c) * (1 + R);
+    if (cl.length) total -= wOf(cl[cl.length - 1]) * R;
+    return [x - total / 2, RAIL_Y - it.h / 2 - 0.02, WALL_Z + 0.12 + (i % 2 ? 0.045 : 0)];
   }
   if (p.category === 'shoes') {
     const row = Math.floor(i / 3), col = i % 3;
