@@ -724,7 +724,13 @@ function maybeFit() {
     it.px = it.tx; it.py = it.ty; it.sc = it.ts; it.op = it.to;
   }
   fittedFor = key;
-  if (!new URLSearchParams(location.search).has('skel')) document.body.classList.add('ready');
+  if (!new URLSearchParams(location.search).has('skel')) {
+    document.body.classList.add('ready');
+    // take the placeholder out of the page once it has faded, so a stalled transition can
+    // never leave faint bars showing behind the garments
+    const skel = document.getElementById('railskeleton');
+    if (skel) setTimeout(() => skel.remove(), 700);
+  }
 }
 
 function layout(animate = true) {
