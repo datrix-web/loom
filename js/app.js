@@ -53,13 +53,18 @@ function dottedTexture() {
   grad.addColorStop(1, '#e8e2d7');
   x.fillStyle = grad;
   x.fillRect(0, 0, 512, 512);
-  x.fillStyle = 'rgba(120,110,95,0.16)';
+  x.fillStyle = 'rgba(120,110,95,0.30)';
   for (let j = 0; j < 32; j++) {
     for (let i = 0; i < 32; i++) {
       x.beginPath();
-      x.arc(i * 16 + 8 + (j % 2) * 8, j * 16 + 8, 1.4, 0, Math.PI * 2);
+      x.arc(i * 16 + 8 + (j % 2) * 8, j * 16 + 8, 1.9, 0, Math.PI * 2);
       x.fill();
     }
+  }
+  // fine fabric-like grain over the whole wall
+  for (let k = 0; k < 9000; k++) {
+    x.fillStyle = 'rgba(120,110,95,' + (0.02 + Math.random() * 0.05) + ')';
+    x.fillRect(Math.random() * 512, Math.random() * 512, 1.5, 1.5);
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -399,10 +404,10 @@ function makeItem(p) {
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(w * 2.2, h * 1.15),
-    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.6 })
+    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.85 })
   );
   shadow.position.set(0, -h * 0.14, -0.072);
-  group.add(shadow);
+  if (!new URLSearchParams(location.search).has('noshadow')) group.add(shadow);
 
   const hangs = ['clothing', 'shirts'].includes(p.category) && p.hanger !== false;
   if (hangs) {
@@ -446,8 +451,8 @@ function slotFor(it, i, n) {
   const p = it.data;
   const w = WALLS[p.category] || WALLS.clothing;
   if (p.category === 'clothing') {
-    const gap = isMobile() ? 0.45 : 0.80;
-    return [(i - (n - 1) / 2) * gap, RAIL_Y - it.h / 2 - 0.02, WALL_Z + 0.12];
+    const gap = isMobile() ? 0.50 : 0.78;
+    return [(i - (n - 1) / 2) * gap, RAIL_Y - it.h / 2 - 0.02, WALL_Z + 0.12 + (i % 2 ? 0.045 : 0)];
   }
   if (p.category === 'shoes') {
     const row = Math.floor(i / 3), col = i % 3;
