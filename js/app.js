@@ -357,6 +357,23 @@ const softShadowTex = (() => {
   return t;
 })();
 
+function silhouetteShadow(src) {
+  const c = document.createElement('canvas');
+  const w = Math.min(220, src.width || 220);
+  const h = Math.max(1, Math.round(w * (src.height || 220) / (src.width || 220)));
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.filter = 'blur(5px)';
+  x.drawImage(src, 0, 0, w, h);
+  x.filter = 'none';
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = '#241f19';
+  x.fillRect(0, 0, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function makeItem(p) {
   let tex, canvas = null, aspect = p.aspect;
   if (p.photo) {
@@ -407,7 +424,16 @@ function makeItem(p) {
     new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.85 })
   );
   shadow.position.set(0, -h * 0.14, -0.072);
-  if (!new URLSearchParams(location.search).has('noshadow')) group.add(shadow);
+  // A garment-shaped drop shadow behind the piece: the same cut-out painted black and offset,
+  // so the wall darkens in the piece's own outline instead of only in a soft blob.
+  const drop = new THREE.Mesh(
+    geo,
+    new THREE.MeshBasicMaterial({ map: silhouetteShadow(tex.image), transparent: true, opacity: 0.62, depthWrite: false })
+  );
+  drop.scale.set(1.06, 1.05, 1);
+  drop.position.set(0.03, -0.085, -0.045);
+  drop.renderOrder = -1;
+  if (!new URLSearchParams(location.search).has('noshadow')) { group.add(drop); group.add(shadow); }
 
   const hangs = ['clothing', 'shirts'].includes(p.category) && p.hanger !== false;
   if (hangs) {
@@ -415,18 +441,14 @@ function makeItem(p) {
     group.add(hanger);
   }
 
-  // Clothing keeps its natural cut-out proportions; a small yaw turn only tightens the gap between
-  // pieces, it is not what makes them narrow.
+  // A 15% horizontal squeeze on the cut-out itself: enough to let more pieces share the rail,
+  // not enough to distort the garment. No yaw - the pieces stay square to the camera.
   let yawBase = 0;
-  if (p.category === 'clothing') {
-    const idx = items.filter(x => x.data.category === 'clothing').length;
-    const want = isMobile() ? 0.66 : 0.88;       // on-screen width we want, in world units
-    const nat = Math.max(h * aspect, 0.01);
-    yawBase = (idx % 2 ? -1 : 1) * Math.acos(Math.max(0.55, Math.min(0.95, want / nat)));
-  }
+  let sx = 1;
+  if (p.category === 'clothing') sx = isMobile() ? 0.86 : 0.85;
   const it = {
     data: p, group, mesh, canvas, tex,
-    h, w, hangs, yawBase,
+    h, w, hangs, yawBase, sx,
     slot: 0,
     // live transform
     px: 0, py: 0, pz: 0, sc: 1, op: 1,
@@ -451,7 +473,7 @@ function slotFor(it, i, n) {
   const p = it.data;
   const w = WALLS[p.category] || WALLS.clothing;
   if (p.category === 'clothing') {
-    const gap = isMobile() ? 0.50 : 0.78;
+    const gap = isMobile() ? 0.44 : 0.60;
     return [(i - (n - 1) / 2) * gap, RAIL_Y - it.h / 2 - 0.02, WALL_Z + 0.12 + (i % 2 ? 0.045 : 0)];
   }
   if (p.category === 'shoes') {
@@ -861,7 +883,7 @@ function tick() {
     it.group.position.z = it.tz + w.nz * off;
     it.group.rotation.z = sway * (it.hangs ? 1 : 0.4);
     it.group.rotation.y = (it.rotY || 0) + Math.sin(t * 0.5 + it.sway) * 0.008;
-    it.group.scale.setScalar(it.sc);
+    it.group.scale.set(it.sc * (it.sx || 1), it.sc, it.sc);
     it.mesh.material.opacity = it.op;
     it.group.visible = it.op > 0.02;
   }
