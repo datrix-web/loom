@@ -454,7 +454,12 @@ function makeItem(p) {
   // not enough to distort the garment. No yaw - the pieces stay square to the camera.
   let yawBase = 0;
   let sx = 1;
-  if (p.category === 'clothing') sx = isMobile() ? 0.86 : 0.85;
+  if (p.category === 'clothing') {
+    // every piece is normalised to the same on-screen width, so ten of them sit shoulder to
+    // shoulder across the frame at the reference's 0.31 height
+    const target = isMobile() ? 0.30 : 0.44;
+    sx = Math.max(0.38, Math.min(0.78, target / Math.max(0.01, h * aspect)));
+  }
   const it = {
     data: p, group, mesh, canvas, tex,
     h, w, hangs, yawBase, sx,
@@ -482,7 +487,7 @@ function slotFor(it, i, n) {
   const p = it.data;
   const w = WALLS[p.category] || WALLS.clothing;
   if (p.category === 'clothing') {
-    const gap = isMobile() ? 0.44 : 0.60;
+    const gap = isMobile() ? 0.24 : 0.41;
     return [(i - (n - 1) / 2) * gap, RAIL_Y - it.h / 2 - 0.02, WALL_Z + 0.12 + (i % 2 ? 0.045 : 0)];
   }
   if (p.category === 'shoes') {
