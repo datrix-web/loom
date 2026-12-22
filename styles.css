@@ -205,7 +205,7 @@ body.is-open .arrow-prev{left:clamp(18px,4vw,64px)}
   .arrow{width:40px;height:40px}
   .arrow-prev{left:12px;top:38%}
   .arrow-next{right:12px;top:38%}
-  .foot{bottom:auto;top:14px;left:14px;font-size:9.5px}
+  .foot{bottom:3px;left:50%;transform:translateX(-50%);font-size:9px;white-space:nowrap}
   body.is-open .cats{transform:translateX(-50%) translateY(20px)}
 }
 @media (max-height:560px){

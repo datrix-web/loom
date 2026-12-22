@@ -586,7 +586,10 @@ function slotFor(it, i, n) {
     for (const c of cl) total += wOf(c) * (1 + R);
     if (cl.length) total -= wOf(cl[cl.length - 1]) * R;
     // models hang a little lower so the collar sits under the rod and only the hook is above it
-    return [x - total / 2, RAIL_Y - it.h / 2 - 0.012 - (it.model ? it.h * 0.05 : 0), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.045 : 0)];
+    // a narrow frame shows fewer pieces at the same world pitch, which reads as a sparse rail:
+    // pull the row together so the gaps stay a fifth of a piece on a phone too
+    const tight = isMobile() ? 0.60 : 1;
+    return [(x - total / 2) * tight, RAIL_Y - it.h / 2 - 0.012 - (it.model ? it.h * 0.05 : 0), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.045 : 0)];
   }
   if (p.category === 'shoes') {
     const row = Math.floor(i / 3), col = i % 3;
