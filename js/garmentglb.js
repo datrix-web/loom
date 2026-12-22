@@ -10,7 +10,7 @@ const cache = new Map();
 // a garment on a hanger is thin: these models are modelled as puffed volumes (depth close to
 // their width), so squash them along z to the depth a real hanging piece has, about a tenth
 // of its height. Without this the pieces stay fat when turned side-on and the rail reads wide.
-const FLATTEN_Z = 0.22;
+const FLATTEN_Z = 0.10;
 
 function prepare(root) {
   root.updateMatrixWorld(true);

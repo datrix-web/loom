@@ -36,7 +36,8 @@ const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerH
 const WALL_Z = -3.2;
 const RAIL_Y = 1.62;
 const RAIL_Z = -2.78;
-const MODEL_YAW = 1.36;
+const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.13);
+const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.27);
 const ROOM = { x: 4.35, z: 3.5, h: 3.5 };
 
 // which wall holds which category, and the camera yaw that faces it
@@ -52,11 +53,10 @@ function dottedTexture() {
   c.width = c.height = 512;
   const x = c.getContext('2d');
   const grad = x.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#837a6e');
-  grad.addColorStop(0.23, '#8f867a');
-  grad.addColorStop(0.40, '#d3cbbc');
-  grad.addColorStop(0.74, '#a2988a');
-  grad.addColorStop(1, '#8d8377');
+  grad.addColorStop(0, '#c8bfb0');
+  grad.addColorStop(0.35, '#d0c8b9');
+  grad.addColorStop(0.60, '#d4ccbd');
+  grad.addColorStop(1, '#cbc2b3');
   x.fillStyle = grad;
   x.fillRect(0, 0, 512, 512);
   // a soft diagonal weave, so the wall reads as fabric-backed board rather than paper
@@ -121,13 +121,37 @@ function buildRoom() {
   wall.receiveShadow = true;
   scene.add(wall);
 
+  // the wall is graded, not flat: darker at the very top, a bright band above the rail,
+  // and a soft fall-off under the garments. One overlay, so nothing bands.
+  const shadeCanvas = document.createElement('canvas');
+  shadeCanvas.width = 4; shadeCanvas.height = 512;
+  const sx2 = shadeCanvas.getContext('2d');
+  const sg = sx2.createLinearGradient(0, 0, 0, 512);
+  sg.addColorStop(0.00, 'rgba(74,64,50,0.30)');
+  sg.addColorStop(0.18, 'rgba(96,86,70,0.16)');
+  sg.addColorStop(0.34, 'rgba(120,110,92,0.04)');
+  sg.addColorStop(0.46, 'rgba(255,252,244,0.16)');
+  sg.addColorStop(0.56, 'rgba(255,252,244,0.05)');
+  sg.addColorStop(0.72, 'rgba(104,92,74,0.10)');
+  sg.addColorStop(0.88, 'rgba(88,76,60,0.16)');
+  sg.addColorStop(1.00, 'rgba(78,66,52,0.20)');
+  sx2.fillStyle = sg; sx2.fillRect(0, 0, 4, 512);
+  const shadeTex = new THREE.CanvasTexture(shadeCanvas);
+  shadeTex.colorSpace = THREE.SRGBColorSpace;
+  const shade = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 7),
+    new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false })
+  );
+  shade.position.set(0, 1.5, WALL_Z + 0.006);
+  scene.add(shade);
+
   // floor
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(20, 16),
     new THREE.MeshStandardMaterial({ map: floorTexture(), color: 0xffffff, roughness: 0.9, metalness: 0 })
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, -1.0, 3);
+  floor.position.set(0, -2.05, 3);
   floor.receiveShadow = true;
   scene.add(floor);
 
@@ -167,7 +191,7 @@ function buildRoom() {
     new THREE.BoxGeometry(18, 0.09, 0.03),
     new THREE.MeshStandardMaterial({ color: '#e6e0d6', roughness: 0.8 })
   );
-  sk.position.set(0, -0.955, WALL_Z + 0.02);
+  sk.position.set(0, -2.0, WALL_Z + 0.02);
   scene.add(sk);
 
   // wall brand
@@ -333,26 +357,28 @@ function buildRail() {
 const items = [];
 const pickables = [];
 const woodMat = new THREE.MeshStandardMaterial({ color: '#c19a6b', roughness: 0.62, metalness: 0.05 });
-const hookMat = new THREE.MeshStandardMaterial({ color: '#8d8d90', roughness: 0.4, metalness: 0.85 });
+const hookMat = new THREE.MeshStandardMaterial({ color: '#5f5f63', roughness: 0.28, metalness: 0.95 });
 
-function buildHanger(topLocal, hookLocal, z, barW = 0.30) {
+function buildHanger(topLocal, hookLocal, z, barW = 0.30, s = 1) {
+  // every dimension is a fraction of the garment's own height, so a hanger built for a
+  // fitted model reads the same as one built for a flat cut-out
   const g = new THREE.Group();
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(barW, 0.032, 0.034), woodMat);
-  bar.position.set(0, topLocal, z - 0.012);
-  bar.castShadow = true;
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(barW, 0.024 * s, 0.026 * s), woodMat);
+  bar.position.set(0, topLocal, z - 0.012 * s);
+  bar.castShadow = false;
   g.add(bar);
   for (const sgn of [-1, 1]) {
-    const shoulder = new THREE.Mesh(new THREE.BoxGeometry(barW * 0.567, 0.026, 0.03), woodMat);
-    shoulder.position.set(sgn * barW * 0.383, topLocal - 0.045, z - 0.012);
+    const shoulder = new THREE.Mesh(new THREE.BoxGeometry(barW * 0.52, 0.020 * s, 0.024 * s), woodMat);
+    shoulder.position.set(sgn * barW * 0.36, topLocal - 0.035 * s, z - 0.012 * s);
     shoulder.rotation.z = sgn * 0.5;
     g.add(shoulder);
   }
 
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, Math.max(0.02, hookLocal - topLocal - 0.02), 8), hookMat);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0042 * s, 0.0042 * s, Math.max(0.02 * s, hookLocal - topLocal - 0.02 * s), 8), hookMat);
   stem.position.set(0, (topLocal + hookLocal) / 2, z);
   g.add(stem);
 
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0042, 8, 22, Math.PI * 1.35), hookMat);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.034 * s, 0.005 * s, 8, 24, Math.PI * 1.5), hookMat);
   hook.position.set(0, hookLocal, z);
   hook.rotation.z = -Math.PI * 0.18;
   g.add(hook);
@@ -482,18 +508,25 @@ function makeItem(p) {
   drop.position.set(0.02, -h * 0.30, -0.05);
   drop.renderOrder = -1;
   if (!new URLSearchParams(location.search).has('noshadow')) {
-    if (model3d) { drop.material.opacity = 0; shadow.material.opacity = 0; }
+    if (model3d) {
+      // a model gets the soft smear only: its own cast shadow rakes across the wall at an
+      // angle the reference never shows
+      drop.material.opacity = 0;
+      shadow.material.opacity = 0.30;
+      shadow.scale.set(1.05, 1.05, 1);
+      shadow.position.y = -h * 0.5;
+      group.add(shadow);
+      model3d.traverse((o) => { o.castShadow = false; });
+    }
     else { group.add(drop); group.add(shadow); }
   }
 
   const hangs = ['clothing', 'shirts'].includes(p.category) && p.hanger !== false;
   let hangerMesh = null;
-  if (hangs) {
-    const hanger = model3d
-      ? buildHanger(h / 2 - h * 0.045, h / 2 + 0.02, 0, h * 0.34)
-      : buildHanger(h / 2 - h * 0.132, h / 2 + 0.02, 0.012);
-    hangerMesh = hanger;
-    if (model3d) model3d.add(hanger); else group.add(hanger);
+  if (hangs && !model3d) {
+    // the models are measured after the fit, so their hangers are built there instead
+    hangerMesh = buildHanger(h / 2 - h * 0.132, h / 2 + 0.02, 0.012);
+    group.add(hangerMesh);
   }
 
   // A 15% horizontal squeeze on the cut-out itself: enough to let more pieces share the rail,
@@ -543,7 +576,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = 0.10;
+    const R = 0.24;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => x.w * x.sx;
     let x = 0;
@@ -552,7 +585,8 @@ function slotFor(it, i, n) {
     let total = 0;
     for (const c of cl) total += wOf(c) * (1 + R);
     if (cl.length) total -= wOf(cl[cl.length - 1]) * R;
-    return [x - total / 2, RAIL_Y - it.h / 2 - 0.02, (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.045 : 0)];
+    // models hang a little lower so the collar sits under the rod and only the hook is above it
+    return [x - total / 2, RAIL_Y - it.h / 2 - 0.012 - (it.model ? it.h * 0.05 : 0), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.045 : 0)];
   }
   if (p.category === 'shoes') {
     const row = Math.floor(i / 3), col = i % 3;
@@ -582,7 +616,7 @@ function probePieces() {
   maybeFit();
   for (const it of items) {
     if (it.data.category !== 'clothing') continue;
-    const box = new THREE.Box3().setFromObject(it.group);
+    const box = new THREE.Box3().setFromObject(it.model);
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (let i = 0; i < 8; i++) {
       v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
@@ -592,44 +626,53 @@ function probePieces() {
     }
     out.push(`${it.data.id} w=${(100 * (x1 - x0) / 2).toFixed(1)}% h=${(100 * (y1 - y0) / 2).toFixed(1)}% x=${(100 * (x0 + 1) / 2).toFixed(1)}..${(100 * (x1 + 1) / 2).toFixed(1)} boxY=${(box.max.y - box.min.y).toFixed(3)} itH=${it.h.toFixed(3)} sc=${it.sc.toFixed(2)} modelSc=${it.model ? it.model.scale.x.toFixed(3) : '-'}`);
   }
+  const hg = items.find((x) => x.model && x.hanger);
+  if (hg) {
+    const wp = new THREE.Vector3(); hg.hanger.getWorldPosition(wp);
+    const hp = hg.hanger.children[hg.hanger.children.length - 1];
+    const hwp = new THREE.Vector3(); hp.getWorldPosition(hwp);
+    const sp = hwp.clone().project(camera);
+    out.push(`HOOK world=${wp.y.toFixed(2)} hookY=${hwp.y.toFixed(2)} rodY=${RAIL_Y.toFixed(2)} hookScreenY=${(100*(1-sp.y)/2).toFixed(1)}% visible=${hg.hanger.visible}`);
+  } else out.push('HOOK none');
   console.log('PROBE ' + out.join(' | '));
 }
 
 function fitModels() {
-  // scale each garment so its projected height lands on the reel's 31.7% of the frame,
-  // using the camera distance the rail view actually settles on
+  // scale each garment so it reads at FIT_H of the frame from the camera the rail view
+  // settles on. Measured off the model's own world box and iterated, so a model whose
+  // stored height is not its drawn height still lands on the number.
   const t = Math.tan((camera.fov * Math.PI) / 360);
   for (const it of items) {
     if (!it.model) continue;
-    // always fit from the built size, never from the last fit, so a second pass cannot compound
-    it.h = it.modelH0;
-    it.w = it.modelH0 * 0.26;
     it.model.scale.setScalar(1);
-    const d = camera.position.distanceTo(new THREE.Vector3(it.px || 0, RAIL_Y, RAIL_Z));
-    const target = 0.317 * 2 * t * d;
-    const k = target / Math.max(0.05, it.h);
-    it.model.scale.multiplyScalar(k);
-    it.h *= k;
-    it.w *= k;
-  }
-  // then correct against what the camera actually projects, which catches the off-axis pieces
-  const v = new THREE.Vector3();
-  for (const it of items) {
-    if (!it.model) continue;
+    // measure the piece as the rail shows it: turned off the wall, not square to the camera
+    it.group.rotation.y = MODEL_YAW;
     it.group.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(it.group);
-    let y0 = 1e9, y1 = -1e9;
-    for (let i = 0; i < 8; i++) {
-      v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
-      y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+    const anchor = new THREE.Vector3(it.tx || it.px || 0, RAIL_Y, RAIL_Z);
+    const d = camera.position.distanceTo(anchor);
+    const target = FIT_H * 2 * t * d;
+    for (let pass = 0; pass < 3; pass++) {
+      const bb = new THREE.Box3().setFromObject(it.model);
+      const hh = Math.max(0.02, bb.max.y - bb.min.y);
+      it.model.scale.multiplyScalar(target / hh);
+      it.group.updateMatrixWorld(true);
     }
-    const frac = (y1 - y0) / 2;
-    if (frac > 0.01) {
-      const k2 = 0.317 / frac;
-      it.model.scale.multiplyScalar(k2);
-      it.h *= k2;
-      it.w *= k2;
-    }
+    const bb = new THREE.Box3().setFromObject(it.model);
+    it.h = Math.max(0.02, bb.max.y - bb.min.y);
+    it.w = Math.max(0.02, bb.max.x - bb.min.x);
+  }
+  fitHangers();
+}
+
+// a wooden hanger built to the fitted garment: bar across the shoulders, stem and wire hook
+// reaching exactly to the rod, so only the hook shows above the collar
+function fitHangers() {
+  for (const it of items) {
+    if (!it.model || !it.hangs) continue;
+    if (it.hanger) it.group.remove(it.hanger);
+    const h = it.h;
+    it.hanger = buildHanger(h / 2 - h * 0.05, h * 0.55 + 0.012, -h * 0.035, h * 0.30, h);
+    it.group.add(it.hanger);
   }
 }
 
@@ -803,7 +846,7 @@ function updateHoverLabel() {
   if (!hovered || selected) return;
   const v = new THREE.Vector3();
   hovered.mesh.getWorldPosition(v);
-  v.y -= hovered.h * 0.5 * (hovered.sc || 1) + 0.11;
+  v.y -= hovered.h * 0.5 * (hovered.sc || 1) * (hovered.model ? 1.25 : 1) + (hovered.model ? 0.20 : 0.11);
   v.project(camera);
   const x = (v.x * 0.5 + 0.5) * window.innerWidth;
   const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
@@ -1056,7 +1099,10 @@ function tick() {
       // a turned garment is deep: the piece has to come well past its neighbours' near edges
       tz = it.model ? 0.85 : 0.30;
       ts = it.ts * REVEAL_SCALE;
-      ty = it.ty - it.h * (it.model ? 0.125 : 0.05);
+      // hang from the rod: the collar stays just under it however far the piece grows
+      // the piece grows twice on hover (reveal scale, then the hover grow), so the drop
+      // from the rod has to allow for both or the collar climbs over the rod
+      ty = it.model ? (RAIL_Y - 0.02 - it.h * 0.08 - it.h * ts * 1.25 * 0.5) : it.ty - it.h * 0.05;
     }
 
     const k = (isSel ? 3.4 : selected ? 7.0 : 5.0) * (INSTANT ? 60 : 1);
@@ -1085,9 +1131,13 @@ function tick() {
     it.group.rotation.z = sway * (it.hangs ? 1 : 0.4) + 0.05 * hr;
     if (it.model) {
       it.group.rotation.y = MODEL_YAW * (1 - hr) + Math.sin(t * 0.5 + it.sway) * 0.006;
-      // the hanger stays square to the rod while the garment swings out of it
-      if (it.hanger) it.hanger.rotation.y = -it.group.rotation.y;
+      // the hanger turns with the piece, the way a real one does on the rod
       it.group.rotation.z = sway * 0.4 + 0.03 * hr;
+      if (it.soft) {
+        const yaw = it.group.rotation.y;
+        it.soft.rotation.y = -yaw;
+        it.soft.position.set(0.07 * Math.sin(yaw), -it.h * 0.5, -0.07 * Math.cos(yaw));
+      }
     } else {
       it.group.rotation.y = (it.rotY || 0) + Math.sin(t * 0.5 + it.sway) * 0.008 - 0.26 * hr;
     }
@@ -1207,8 +1257,12 @@ async function boot() {
   camera.updateProjectionMatrix();
   layout(false);
   cam.dist = cam.tdist; cam.yaw = cam.tyaw; cam.pivot.copy(cam.tpivot);
+  // settle the camera before the first frame, fit the garments against it, then place them
+  updateCamera(1);
   fitModels();
   layout(false);
+  fittedFor = `${activeCat}:${window.innerWidth}x${window.innerHeight}`;
+  for (const it of items) { it.px = it.tx; it.py = it.ty; it.pz = it.tz; it.sc = it.ts; it.op = it.to; }
   // start each item at its target so nothing flies in on load
   for (const it of items) {
     it.px = it.tx; it.py = it.ty; it.pz = it.tz; it.sc = it.ts; it.op = it.to;
