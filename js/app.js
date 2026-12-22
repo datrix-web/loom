@@ -697,8 +697,11 @@ function fitHangers() {
 let fittedFor = null;
 function maybeFit() {
   if (selected) return;
-  const key = `${activeCat}:${window.innerWidth}x${window.innerHeight}`;
+  const key = `${activeCat}:${window.innerWidth}x${window.innerHeight}:${cam.tdist.toFixed(3)}:${cam.tyaw.toFixed(3)}:${cam.tpivot.y.toFixed(3)}`;
   if (fittedFor === key) return;
+  // the rail pose first: on a slow load the fit used to run before the category camera was set,
+  // which measured the wrong frame and left the row at whatever size that frame implied
+  if (typeof setCatCamera === 'function') setCatCamera();
   if (Math.abs(cam.dist - cam.tdist) > 0.02) return;
   // put the camera on the rail pose the render will actually use before measuring, or the fit
   // measures a frame the page never shows and the row lands at a different size every load
