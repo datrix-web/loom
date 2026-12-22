@@ -37,7 +37,7 @@ const WALL_Z = -3.2;
 const RAIL_Y = 1.62;
 const RAIL_Z = -2.78;
 const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.13);
-const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.27);
+const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.29);
 const ROOM = { x: 4.35, z: 3.5, h: 3.5 };
 
 // which wall holds which category, and the camera yaw that faces it
@@ -576,7 +576,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = 0.24;
+    const R = 0.25;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => x.w * x.sx;
     let x = 0;
@@ -671,7 +671,7 @@ function fitHangers() {
     if (!it.model || !it.hangs) continue;
     if (it.hanger) it.group.remove(it.hanger);
     const h = it.h;
-    it.hanger = buildHanger(h / 2 - h * 0.05, h * 0.55 + 0.012, -h * 0.035, h * 0.30, h);
+    it.hanger = buildHanger(h / 2 - h * 0.045, h * 0.55 + 0.012, -h * 0.05, h * 0.20, h);
     it.group.add(it.hanger);
   }
 }

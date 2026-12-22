@@ -7,18 +7,33 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const loader = new GLTFLoader();
 const cache = new Map();
 
-// a garment on a hanger is thin: these models are modelled as puffed volumes (depth close to
-// their width), so squash them along z to the depth a real hanging piece has, about a tenth
-// of its height. Without this the pieces stay fat when turned side-on and the rail reads wide.
-const FLATTEN_Z = 0.10;
+// A garment on a hanger is thin front to back and only about a quarter as wide as it is tall
+// once it is turned off the wall. These models are modelled as puffed volumes, so each one is
+// slimmed on its own width and depth until it lands on the reel's proportions: depth a tenth
+// of the height, and a width that projects to 0.254 of the height at the rest angle.
+const RAIL_YAW = 1.13;
+const DEPTH_RATIO = 0.10;
+const ASPECT = 0.254;
+const C = Math.cos(RAIL_YAW);
+const S = Math.sin(RAIL_YAW);
 
 function prepare(root) {
   root.updateMatrixWorld(true);
   const pre = new THREE.Box3().setFromObject(root);
   const pc = pre.getCenter(new THREE.Vector3());
   root.position.sub(pc);
-  root.scale.z *= FLATTEN_Z;
-  root.position.z *= FLATTEN_Z;
+  const raw = pre.getSize(new THREE.Vector3());
+  const h = Math.max(0.001, raw.y);
+  // depth first: a tenth of the height, whatever the model shipped with
+  const kz = raw.z > 0.0001 ? (DEPTH_RATIO * h) / raw.z : 1;
+  root.scale.z *= kz;
+  root.position.z *= kz;
+  // then width: what is left of the target projected width after the depth has its share
+  const projFromDepth = DEPTH_RATIO * h * S;
+  const want = ASPECT * h;
+  const kx = raw.x > 0.0001 ? Math.max(0.2, (want - projFromDepth) / (raw.x * C)) : 1;
+  root.scale.x *= kx;
+  root.position.x *= kx;
   root.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(root);
   const size = bb.getSize(new THREE.Vector3());
