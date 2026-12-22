@@ -22,7 +22,23 @@ function prepare(root) {
   const pre = new THREE.Box3().setFromObject(root);
   const pc = pre.getCenter(new THREE.Vector3());
   root.position.sub(pc);
-  const raw = pre.getSize(new THREE.Vector3());
+  const raw0 = pre.getSize(new THREE.Vector3());
+  // a hanging garment is widest at the shoulders and narrows to the hem; the shipped meshes
+  // are close to a straight tube once they are slimmed, so give the shoulders their width back
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const t = (pos.getY(i) - pc.y) / Math.max(0.001, raw0.y); // -0.5 hem .. +0.5 shoulder
+      pos.setX(i, pos.getX(i) * (1 + 0.34 * t));
+    }
+    pos.needsUpdate = true;
+    o.geometry.computeVertexNormals();
+    o.geometry.computeBoundingBox();
+    o.geometry.computeBoundingSphere();
+  });
+  root.updateMatrixWorld(true);
+  const raw = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
   const h = Math.max(0.001, raw.y);
   // depth first: a tenth of the height, whatever the model shipped with
   const kz = raw.z > 0.0001 ? (DEPTH_RATIO * h) / raw.z : 1;

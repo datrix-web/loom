@@ -576,7 +576,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = 0.25;
+    const R = 0.74;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => x.w * x.sx;
     let x = 0;
@@ -613,6 +613,7 @@ function slotFor(it, i, n) {
 function probePieces() {
   const v = new THREE.Vector3();
   const out = [];
+  fittedFor = null;
   maybeFit();
   for (const it of items) {
     if (it.data.category !== 'clothing') continue;
@@ -657,6 +658,21 @@ function fitModels() {
       it.model.scale.multiplyScalar(target / hh);
       it.group.updateMatrixWorld(true);
     }
+    // the height fit is done; now put every piece on the reel's 8.1% projected width,
+    // measured through the camera rather than trusted from the model's own proportions
+    const WANT_W = 0.107;
+    for (let pass = 0; pass < 3; pass++) {
+      it.group.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(it.model);
+      const p = new THREE.Vector3();
+      let x0 = 1e9, x1 = -1e9;
+      for (let k = 0; k < 4; k++) {
+        p.set(k & 1 ? b.max.x : b.min.x, (b.min.y + b.max.y) / 2, k & 2 ? b.max.z : b.min.z).project(camera);
+        x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
+      }
+      const frac = Math.max(0.001, (x1 - x0) / 2);
+      it.model.scale.x *= THREE.MathUtils.clamp(WANT_W / frac, 0.7, 1.4);
+    }
     const bb = new THREE.Box3().setFromObject(it.model);
     it.h = Math.max(0.02, bb.max.y - bb.min.y);
     it.w = Math.max(0.02, bb.max.x - bb.min.x);
@@ -684,8 +700,16 @@ function maybeFit() {
   const key = `${activeCat}:${window.innerWidth}x${window.innerHeight}`;
   if (fittedFor === key) return;
   if (Math.abs(cam.dist - cam.tdist) > 0.02) return;
-  fitModels();
-  layout(false);
+  // put the camera on the rail pose the render will actually use before measuring, or the fit
+  // measures a frame the page never shows and the row lands at a different size every load
+  cam.yaw = cam.tyaw; cam.pitch = cam.tpitch; cam.pivot.copy(cam.tpivot);
+  updateCamera(1);
+  camera.updateMatrixWorld(true);
+  camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+  camera.updateProjectionMatrix();
+  // widths change the slot pitch, which changes where each piece sits in the frame, so fit and
+  // lay out together twice and let the two settle on each other
+  for (let pass = 0; pass < 2; pass++) { fitModels(); layout(false); }
   // snap to the new layout so a still taken straight after the fit is never half-moved
   for (const it of items) {
     it.px = it.tx; it.py = it.ty; it.sc = it.ts; it.op = it.to;
@@ -849,7 +873,8 @@ function updateHoverLabel() {
   v.y -= hovered.h * 0.5 * (hovered.sc || 1) * (hovered.model ? 1.25 : 1) + (hovered.model ? 0.20 : 0.11);
   v.project(camera);
   const x = (v.x * 0.5 + 0.5) * window.innerWidth;
-  const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+  // never let the name slide under the nav pill, however far the hem drops
+  const y = Math.min((-v.y * 0.5 + 0.5) * window.innerHeight, window.innerHeight - 96);
   hoverEl.style.left = `${x}px`;
   hoverEl.style.top = `${y}px`;
 }
@@ -1190,10 +1215,10 @@ function tick() {
 /* -------------------------------------------------------------- startup */
 
 function buildLights() {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xe8dfd2, 1.45));
-  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xe8dfd2, 1.05));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.28));
 
-  const key = new THREE.DirectionalLight(0xfff4e4, 1.7);
+  const key = new THREE.DirectionalLight(0xfff4e4, 2.35);
   key.position.set(0.9, 3.3, 5.8);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -1268,7 +1293,7 @@ async function boot() {
     it.px = it.tx; it.py = it.ty; it.pz = it.tz; it.sc = it.ts; it.op = it.to;
   }
   tick();
-  if (new URLSearchParams(location.search).has('probe')) setTimeout(probePieces, 400);
+  if (new URLSearchParams(location.search).has('probe')) setTimeout(probePieces, 2600);
   setTimeout(() => el.hint.classList.add('gone'), 7000);
 
   const qc = new URLSearchParams(location.search).get('c');
