@@ -53,10 +53,12 @@ function dottedTexture() {
   c.width = c.height = 512;
   const x = c.getContext('2d');
   const grad = x.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#ddd6ca');
-  grad.addColorStop(0.35, '#e4ded2');
-  grad.addColorStop(0.60, '#e7e1d5');
-  grad.addColorStop(1, '#dfd8cb');
+  // the reference wall is a warm off-white all the way down, not a beige that darkens toward
+  // the floor: the old stops read as a grey gradient behind the rail
+  grad.addColorStop(0, '#eae5da');
+  grad.addColorStop(0.35, '#ece7dc');
+  grad.addColorStop(0.60, '#eee9de');
+  grad.addColorStop(1, '#e9e4d9');
   x.fillStyle = grad;
   x.fillRect(0, 0, 512, 512);
   // a soft diagonal weave, so the wall reads as fabric-backed board rather than paper

@@ -22,7 +22,7 @@ body{
 /* the reel's wall falls away at the edges: a soft vignette over the whole stage */
 .stage::after{
   content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(ellipse 78% 68% at 50% 42%, rgba(0,0,0,0) 42%, rgba(58,48,36,0.13) 78%, rgba(58,48,36,0.25) 100%);
+  background:radial-gradient(ellipse 88% 78% at 50% 44%, rgba(0,0,0,0) 55%, rgba(58,48,36,0.05) 82%, rgba(58,48,36,0.11) 100%);
 }
 
 
