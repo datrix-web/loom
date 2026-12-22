@@ -37,7 +37,7 @@ const WALL_Z = -3.2;
 const RAIL_Y = 1.62;
 const RAIL_Z = -2.78;
 const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.30);
-const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.33);
+const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.40);
 const ROOM = { x: 4.35, z: 3.5, h: 3.5 };
 
 // which wall holds which category, and the camera yaw that faces it
@@ -369,12 +369,8 @@ function buildHanger(topLocal, hookLocal, z, barW = 0.30, s = 1) {
   bar.position.set(0, topLocal, z - 0.012 * s);
   bar.castShadow = false;
   g.add(bar);
-  for (const sgn of [-1, 1]) {
-    const shoulder = new THREE.Mesh(new THREE.BoxGeometry(barW * 0.52, 0.020 * s, 0.024 * s), woodMat);
-    shoulder.position.set(sgn * barW * 0.36, topLocal - 0.035 * s, z - 0.012 * s);
-    shoulder.rotation.z = sgn * 0.5;
-    g.add(shoulder);
-  }
+  // no separate shoulder blocks: at the rail's scale they read as two tan chips poking out of
+  // the collar, and the bar plus the wire already say hanger
 
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0042 * s, 0.0042 * s, Math.max(0.02 * s, hookLocal - topLocal - 0.02 * s), 8), hookMat);
   stem.position.set(0, (topLocal + hookLocal) / 2, z);
@@ -728,11 +724,19 @@ function fitHangers() {
     // hang it off the piece's own collar: the bar sits inside the opening and the wire hook
     // reaches the rod, instead of the hanger hanging off a shoulder at the box centre
     const c = it.collar || { x: 0, y: h / 2, z: 0 };
-    const barY = Math.min(c.y - h * 0.035, h / 2 - h * 0.035);
+    // the collar is measured in the model's own frame, but the width solve squeezes the model's
+    // x and not the hanger's, so the collar's offset has to carry that squeeze or the hanger
+    // ends up hanging beside the neck instead of in it
+    const sy = it.model.scale.y || 1;
+    const kx = (it.model.scale.x || 1) / sy;
+    const cx = 0;
+    const cy = c.y * sy;
+    const cz = c.z * sy;
+    const barY = Math.min(cy - h * 0.09, h / 2 - h * 0.09);
     // the bar is narrower than the collar opening and sits back inside it, so what shows is the
     // hook above the collar and a hint of wood in the neck, the way the reference has it
-    it.hanger = buildHanger(barY, h * 0.55 + 0.012, c.z - h * 0.01, h * 0.105, h);
-    it.hanger.position.x = c.x;
+    it.hanger = buildHanger(barY, h * 0.55 + 0.012, 0, h * 0.075, h);
+    it.hanger.position.set(cx, 0, cz - h * 0.02);
     it.group.add(it.hanger);
   }
 }
@@ -840,7 +844,7 @@ function setCatCamera() {
     let dist = hPiece / (2 * halfFov * 0.31);
     dist = Math.min(dist, 8.5);
     cam.tdist = dist;
-    cam.tpivot.set(0, RAIL_Y - dist * halfFov * 0.36, WALL_Z);
+    cam.tpivot.set(0, RAIL_Y - dist * halfFov * 0.20, WALL_Z);
     fitBrand(2 * dist * halfFov * (window.innerWidth / window.innerHeight));
     const look = new URLSearchParams(location.search).get('look');
     if (look) cam.tyaw += parseFloat(look);

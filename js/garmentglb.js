@@ -28,8 +28,8 @@ function measureCollar(root, bb, c) {
     if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
     const pos = o.geometry.attributes.position;
     for (let i = 0; i < pos.count; i += 2) {
+      // o.matrixWorld already carries the centring shift, so nothing else is subtracted here
       v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-      v.y -= c.y;
       if (v.y >= bandTop) { sx += v.x; sz += v.z; n++; if (v.y > y) y = v.y; }
     }
   });
