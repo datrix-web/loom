@@ -807,7 +807,14 @@ function fitModels() {
     it.group.updateMatrixWorld(true);
     const anchor = new THREE.Vector3(it.tx || it.px || 0, RAIL_Y, RAIL_Z);
     const d = camera.position.distanceTo(anchor);
-    const target = FIT_H * 2 * t * d;
+    // Ten in frame at the reel's proportions, at any viewport. A piece is fitted to a share
+    // of the frame height, so on a narrower frame the same row covers more of the width and
+    // the ends run off: at 1000x970 the row spanned 142% and only seven pieces showed. Drive
+    // the height from the frame's aspect as well, so the row always lands inside the frame.
+    // a phone keeps the reel's own overflow (the row drags sideways there); desktop frames
+    // that are narrower than 16:9 shrink the row instead, with a floor so it never goes tiny
+    const aspectFit = isMobile() ? 1 : Math.max(0.55, Math.min(1, camera.aspect / 1.77));
+    const target = FIT_H * aspectFit * 2 * t * d;
     for (let pass = 0; pass < 2; pass++) {
       const bb = new THREE.Box3().setFromObject(it.model);
       const hh = Math.max(0.02, bb.max.y - bb.min.y);
@@ -850,6 +857,7 @@ function fitModels() {
     it.w = Math.max(0.02, bb.max.x - bb.min.x);
     it.baseSX = it.model.scale.x;
   }
+
   fitHangers();
 }
 
