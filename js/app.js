@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PRODUCTS, SIZES } from './products.js';
 import { makeGarment } from './garment3d.js';
+import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js';
 import { paintProduct, thumbOf, wallBrand } from './paint.js';
 
 const stage = document.getElementById('stage');
@@ -34,6 +35,8 @@ const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerH
 
 const WALL_Z = -3.2;
 const RAIL_Y = 1.62;
+const RAIL_Z = -2.78;
+const MODEL_YAW = 1.36;
 const ROOM = { x: 4.35, z: 3.5, h: 3.5 };
 
 // which wall holds which category, and the camera yaw that faces it
@@ -303,19 +306,20 @@ function buildRail() {
   const len = 6.4;
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0105, len, 20), metal);
   bar.rotation.z = Math.PI / 2;
-  bar.position.set(0, RAIL_Y, WALL_Z + 0.16);
+  bar.position.set(0, RAIL_Y, RAIL_Z);
   bar.castShadow = false;
   scene.add(bar);
 
   for (const s of [-1, 1]) {
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), metal);
     cap.castShadow = false;
-    cap.position.set(s * len / 2, RAIL_Y, WALL_Z + 0.16);
+    cap.position.set(s * len / 2, RAIL_Y, RAIL_Z);
     scene.add(cap);
 
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 12), metal);
+    const armLen = RAIL_Z - WALL_Z + 0.02;
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, armLen, 12), metal);
     arm.rotation.x = Math.PI / 2;
-    arm.position.set(s * (len / 2 - 0.05), RAIL_Y, WALL_Z + 0.08);
+    arm.position.set(s * (len / 2 - 0.05), RAIL_Y, WALL_Z + armLen / 2);
     scene.add(arm);
 
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.012), metal);
@@ -331,15 +335,15 @@ const pickables = [];
 const woodMat = new THREE.MeshStandardMaterial({ color: '#c19a6b', roughness: 0.62, metalness: 0.05 });
 const hookMat = new THREE.MeshStandardMaterial({ color: '#8d8d90', roughness: 0.4, metalness: 0.85 });
 
-function buildHanger(topLocal, hookLocal, z) {
+function buildHanger(topLocal, hookLocal, z, barW = 0.30) {
   const g = new THREE.Group();
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.032, 0.034), woodMat);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(barW, 0.032, 0.034), woodMat);
   bar.position.set(0, topLocal, z - 0.012);
   bar.castShadow = true;
   g.add(bar);
   for (const sgn of [-1, 1]) {
-    const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.026, 0.03), woodMat);
-    shoulder.position.set(sgn * 0.115, topLocal - 0.045, z - 0.012);
+    const shoulder = new THREE.Mesh(new THREE.BoxGeometry(barW * 0.567, 0.026, 0.03), woodMat);
+    shoulder.position.set(sgn * barW * 0.383, topLocal - 0.045, z - 0.012);
     shoulder.rotation.z = sgn * 0.5;
     g.add(shoulder);
   }
@@ -409,6 +413,8 @@ function makeItem(p) {
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   let h = productSize(p);
+  const params = new URLSearchParams(location.search);
+  const wantModel = p.category === 'clothing' && !!p.glb && !params.has('flat') && hasGarment(p.glb);
   const w = h * aspect;
   const geo = new THREE.PlaneGeometry(w, h, 26, 26);
 
@@ -434,6 +440,19 @@ function makeItem(p) {
   });
 
   let mesh = new THREE.Mesh(geo, mat);
+  const USE_GM = wantModel;
+  let model3d = null;
+  if (USE_GM && p.glb) {
+    const gm = garmentFor(p.glb, h);
+    if (gm) {
+      model3d = gm.group;
+      model3d.userData.natW = gm.w;
+      model3d.userData.natD = gm.d;
+      mesh = null;
+      model3d.traverse((o) => { if (!mesh && o.isMesh) mesh = o; });
+      if (mesh) mesh.userData.item = null;
+    }
+  }
   const USE3D = new URLSearchParams(location.search).has('g3d');
   if (USE3D && p.category === 'clothing') {
     const g = makeGarment(tex, { w, h, depth: 0.10 });
@@ -444,7 +463,8 @@ function makeItem(p) {
   mesh.castShadow = false;
 
   const group = new THREE.Group();
-  if (typeof group3d !== 'undefined' && group3d) { group.add(group3d); group3d = null; }
+  if (model3d) { group.add(model3d); }
+  else if (typeof group3d !== 'undefined' && group3d) { group.add(group3d); group3d = null; }
   else group.add(mesh);
 
   const shadow = new THREE.Mesh(
@@ -461,12 +481,19 @@ function makeItem(p) {
   drop.scale.set(1.10, 1.85, 1);
   drop.position.set(0.02, -h * 0.30, -0.05);
   drop.renderOrder = -1;
-  if (!new URLSearchParams(location.search).has('noshadow')) { group.add(drop); group.add(shadow); }
+  if (!new URLSearchParams(location.search).has('noshadow')) {
+    if (model3d) { drop.material.opacity = 0; shadow.material.opacity = 0; }
+    else { group.add(drop); group.add(shadow); }
+  }
 
   const hangs = ['clothing', 'shirts'].includes(p.category) && p.hanger !== false;
+  let hangerMesh = null;
   if (hangs) {
-    const hanger = buildHanger(h / 2 - h * 0.132, h / 2 + 0.02, 0.012);
-    group.add(hanger);
+    const hanger = model3d
+      ? buildHanger(h / 2 - h * 0.045, h / 2 + 0.02, 0, h * 0.34)
+      : buildHanger(h / 2 - h * 0.132, h / 2 + 0.02, 0.012);
+    hangerMesh = hanger;
+    if (model3d) model3d.add(hanger); else group.add(hanger);
   }
 
   // A 15% horizontal squeeze on the cut-out itself: enough to let more pieces share the rail,
@@ -483,8 +510,9 @@ function makeItem(p) {
   }
   const it = {
     data: p, group, mesh, canvas, tex,
-    drop, soft: shadow, hv: 0, tapReveal: false,
-    h, w, hangs, yawBase, sx,
+    drop, soft: shadow, hv: 0, tapReveal: false, model: model3d,
+    h, w: model3d ? h * 0.26 : w, hangs, yawBase, sx: model3d ? 1 : sx, hanger: hangerMesh,
+    modelH0: h,
     slot: 0,
     // live transform
     px: 0, py: 0, pz: 0, sc: 1, op: 1,
@@ -494,8 +522,12 @@ function makeItem(p) {
     sway: Math.random() * Math.PI * 2
   };
   items.push(it);
-  pickables.push(mesh);
-  mesh.userData.item = it;
+  if (model3d) {
+    model3d.traverse((o) => { if (o.isMesh) { o.userData.item = it; pickables.push(o); } });
+  } else {
+    pickables.push(mesh);
+    mesh.userData.item = it;
+  }
   scene.add(group);
   return it;
 }
@@ -520,7 +552,7 @@ function slotFor(it, i, n) {
     let total = 0;
     for (const c of cl) total += wOf(c) * (1 + R);
     if (cl.length) total -= wOf(cl[cl.length - 1]) * R;
-    return [x - total / 2, RAIL_Y - it.h / 2 - 0.02, WALL_Z + 0.12 + (i % 2 ? 0.045 : 0)];
+    return [x - total / 2, RAIL_Y - it.h / 2 - 0.02, (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.045 : 0)];
   }
   if (p.category === 'shoes') {
     const row = Math.floor(i / 3), col = i % 3;
@@ -540,7 +572,86 @@ function slotFor(it, i, n) {
   return [(i - 2) * 0.40, 2.52, ROOM.z - 0.18];
 }
 
+// The reel's pieces read at about 7.4% of the frame width at rest, where each hangs turned
+// nearly side-on. Solve the world height that lands that projected width on screen, using the
+// camera distance the layout actually settled on, and scale every garment model to it.
+// debug: report each piece's on-screen bounding box in percent of the frame
+function probePieces() {
+  const v = new THREE.Vector3();
+  const out = [];
+  maybeFit();
+  for (const it of items) {
+    if (it.data.category !== 'clothing') continue;
+    const box = new THREE.Box3().setFromObject(it.group);
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      v.project(camera);
+      x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x);
+      y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+    }
+    out.push(`${it.data.id} w=${(100 * (x1 - x0) / 2).toFixed(1)}% h=${(100 * (y1 - y0) / 2).toFixed(1)}% x=${(100 * (x0 + 1) / 2).toFixed(1)}..${(100 * (x1 + 1) / 2).toFixed(1)} boxY=${(box.max.y - box.min.y).toFixed(3)} itH=${it.h.toFixed(3)} sc=${it.sc.toFixed(2)} modelSc=${it.model ? it.model.scale.x.toFixed(3) : '-'}`);
+  }
+  console.log('PROBE ' + out.join(' | '));
+}
+
+function fitModels() {
+  // scale each garment so its projected height lands on the reel's 31.7% of the frame,
+  // using the camera distance the rail view actually settles on
+  const t = Math.tan((camera.fov * Math.PI) / 360);
+  for (const it of items) {
+    if (!it.model) continue;
+    // always fit from the built size, never from the last fit, so a second pass cannot compound
+    it.h = it.modelH0;
+    it.w = it.modelH0 * 0.26;
+    it.model.scale.setScalar(1);
+    const d = camera.position.distanceTo(new THREE.Vector3(it.px || 0, RAIL_Y, RAIL_Z));
+    const target = 0.317 * 2 * t * d;
+    const k = target / Math.max(0.05, it.h);
+    it.model.scale.multiplyScalar(k);
+    it.h *= k;
+    it.w *= k;
+  }
+  // then correct against what the camera actually projects, which catches the off-axis pieces
+  const v = new THREE.Vector3();
+  for (const it of items) {
+    if (!it.model) continue;
+    it.group.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(it.group);
+    let y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
+      y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+    }
+    const frac = (y1 - y0) / 2;
+    if (frac > 0.01) {
+      const k2 = 0.317 / frac;
+      it.model.scale.multiplyScalar(k2);
+      it.h *= k2;
+      it.w *= k2;
+    }
+  }
+}
+
+// the fit needs the camera in its settled rail position, so it runs from the render loop
+// once the camera has arrived; a new category or a new viewport asks for it again
+let fittedFor = null;
+function maybeFit() {
+  if (selected) return;
+  const key = `${activeCat}:${window.innerWidth}x${window.innerHeight}`;
+  if (fittedFor === key) return;
+  if (Math.abs(cam.dist - cam.tdist) > 0.02) return;
+  fitModels();
+  layout(false);
+  // snap to the new layout so a still taken straight after the fit is never half-moved
+  for (const it of items) {
+    it.px = it.tx; it.py = it.ty; it.sc = it.ts; it.op = it.to;
+  }
+  fittedFor = key;
+}
+
 function layout(animate = true) {
+  if (typeof setCatCamera === 'function') setCatCamera();
   if (activeCat === 'store') {
     const byCat = {};
     for (const it of items) {
@@ -557,7 +668,6 @@ function layout(animate = true) {
         it.ts = 1; it.to = 1;
       });
     }
-    if (typeof setCatCamera === 'function') setCatCamera();
     return;
   }
   const list = items.filter(it => it.data.category === activeCat);
@@ -574,7 +684,6 @@ function layout(animate = true) {
     it.to = 0;
     it.ts = 0.9;
   });
-  if (typeof setCatCamera === 'function') setCatCamera();
 }
 
 /* ----------------------------------------------------------------- camera */
@@ -928,8 +1037,8 @@ function tick() {
       const k2 = cl.indexOf(it);
       if (k2 >= 0 && k2 !== rIdx) {
         const d = k2 - rIdx, ad = Math.abs(d);
-        const fall = ad === 1 ? 0.18 : 0;
-        tx += Math.sign(d) * fall * (it.w * it.sx) * (REVEAL_SCALE - 1) * 0.5 * (reveal.pz / 0.30 || 0);
+        const fall = ad === 1 ? (it.model ? 0.34 : 0.18) : 0;
+        tx += Math.sign(d) * fall * (it.w * it.sx) * (REVEAL_SCALE - 1) * 0.5 * (reveal.pz / (reveal.model ? 0.85 : 0.30) || 0);
       }
     }
 
@@ -944,9 +1053,10 @@ function tick() {
       ts = it.ts * 0.92;
       tx = it.tx * 1.12;
     } else if (reveal === it) {
-      tz = 0.30;
+      // a turned garment is deep: the piece has to come well past its neighbours' near edges
+      tz = it.model ? 0.85 : 0.30;
       ts = it.ts * REVEAL_SCALE;
-      ty = it.ty - it.h * 0.05;
+      ty = it.ty - it.h * (it.model ? 0.125 : 0.05);
     }
 
     const k = (isSel ? 3.4 : selected ? 7.0 : 5.0) * (INSTANT ? 60 : 1);
@@ -957,7 +1067,7 @@ function tick() {
     it.sc += (ts - it.sc) * f;
     it.op += (to - it.op) * f;
 
-    const hr = Math.min(1, Math.max(0, it.pz / 0.30));
+    const hr = Math.min(1, Math.max(0, it.pz / (it.model ? 0.85 : 0.30)));
     if (it.drop) {
       it.drop.material.opacity = 0.20 + 0.20 * hr;
       it.soft.material.opacity = 0.22 + 0.15 * hr;
@@ -973,9 +1083,21 @@ function tick() {
     it.group.position.x = it.px + w.nx * off;
     it.group.position.z = it.tz + w.nz * off;
     it.group.rotation.z = sway * (it.hangs ? 1 : 0.4) + 0.05 * hr;
-    it.group.rotation.y = (it.rotY || 0) + Math.sin(t * 0.5 + it.sway) * 0.008 - 0.26 * hr;
-    const esx = (it.sx || 1) + (1.5 - (it.sx || 1)) * hr;
-    it.group.scale.set(it.sc * esx, it.sc, it.sc);
+    if (it.model) {
+      it.group.rotation.y = MODEL_YAW * (1 - hr) + Math.sin(t * 0.5 + it.sway) * 0.006;
+      // the hanger stays square to the rod while the garment swings out of it
+      if (it.hanger) it.hanger.rotation.y = -it.group.rotation.y;
+      it.group.rotation.z = sway * 0.4 + 0.03 * hr;
+    } else {
+      it.group.rotation.y = (it.rotY || 0) + Math.sin(t * 0.5 + it.sway) * 0.008 - 0.26 * hr;
+    }
+    if (it.model) {
+      const k = 1 + 0.25 * hr;
+      it.group.scale.set(it.sc * k, it.sc * k, it.sc * k);
+    } else {
+      const esx = (it.sx || 1) + (1.5 - (it.sx || 1)) * hr;
+      it.group.scale.set(it.sc * esx, it.sc, it.sc);
+    }
     it.mesh.material.opacity = it.op;
     it.group.visible = it.op > 0.02;
   }
@@ -1050,6 +1172,7 @@ function onResize() {
   camera.fov = isMobile() ? 52 : 40;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  fitModels();
   layout(false);
   if (selected) {
     cam.tdist = isMobile() ? 3.9 : 3.9;
@@ -1078,16 +1201,20 @@ async function boot() {
   buildRoom();
   buildRail();
   await loadPhotos();
+  await preloadGarments(PRODUCTS.filter((p) => p.glb).map((p) => p.glb));
   PRODUCTS.forEach(makeItem);
   camera.fov = isMobile() ? 52 : 40;
   camera.updateProjectionMatrix();
   layout(false);
   cam.dist = cam.tdist; cam.yaw = cam.tyaw; cam.pivot.copy(cam.tpivot);
+  fitModels();
+  layout(false);
   // start each item at its target so nothing flies in on load
   for (const it of items) {
     it.px = it.tx; it.py = it.ty; it.pz = it.tz; it.sc = it.ts; it.op = it.to;
   }
   tick();
+  if (new URLSearchParams(location.search).has('probe')) setTimeout(probePieces, 400);
   setTimeout(() => el.hint.classList.add('gone'), 7000);
 
   const qc = new URLSearchParams(location.search).get('c');
