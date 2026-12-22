@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PRODUCTS, SIZES } from './products.js';
+import { makeGarment } from './garment3d.js';
 import { paintProduct, thumbOf, wallBrand } from './paint.js';
 
 const stage = document.getElementById('stage');
@@ -374,6 +375,7 @@ function silhouetteShadow(src) {
   return t;
 }
 
+let group3d = null;
 function makeItem(p) {
   let tex, canvas = null, aspect = p.aspect;
   if (p.photo) {
@@ -412,12 +414,19 @@ function makeItem(p) {
     metalness: 0
   });
 
-  const mesh = new THREE.Mesh(geo, mat);
+  let mesh = new THREE.Mesh(geo, mat);
+  const USE3D = new URLSearchParams(location.search).has('g3d');
+  if (USE3D && p.category === 'clothing') {
+    const g = makeGarment(tex, { w, h, depth: 0.10 });
+    mesh = g.front;
+    group3d = g.group;
+  }
   // the cut-out carries its own baked contact shadow, so it needs no shadow-map pass
   mesh.castShadow = false;
 
   const group = new THREE.Group();
-  group.add(mesh);
+  if (typeof group3d !== 'undefined' && group3d) { group.add(group3d); group3d = null; }
+  else group.add(mesh);
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(w * 2.2, h * 1.15),
@@ -559,6 +568,8 @@ function setCatCamera() {
     dist = Math.min(dist, 8.5);
     cam.tdist = dist;
     cam.tpivot.set(0, RAIL_Y - dist * halfFov * 0.36, WALL_Z);
+    const look = new URLSearchParams(location.search).get('look');
+    if (look) cam.tyaw += parseFloat(look);
   } else {
     const D = { shoes: 0.9, caps: 0.9, bags: 0.9 }[activeCat] || 0.9;
     cam.tdist = isMobile() ? 0.55 : D;
