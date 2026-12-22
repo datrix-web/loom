@@ -35,6 +35,7 @@ const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerH
 
 const WALL_Z = -3.2;
 const RAIL_Y = 1.62;
+const FLOOR_Y = -1.25;
 const RAIL_Z = -2.78;
 const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.30);
 const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.40);
@@ -97,8 +98,8 @@ function floorTexture() {
   c.width = c.height = 512;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#efe8dc');
-  g.addColorStop(1, '#e4dccd');
+  g.addColorStop(0, '#e6dfd1');
+  g.addColorStop(1, '#d6cec0');
   x.fillStyle = g;
   x.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 5000; i++) {
@@ -153,7 +154,9 @@ function buildRoom() {
     new THREE.MeshStandardMaterial({ map: floorTexture(), color: 0xffffff, roughness: 0.9, metalness: 0 })
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, -2.05, 3);
+  // the reference always shows the wall/floor junction under the pieces; ours sat below the
+  // bottom of the frame, so every view read as wall to the floor edge with no floor at all
+  floor.position.set(0, FLOOR_Y, 3);
   floor.receiveShadow = true;
   scene.add(floor);
 
@@ -163,7 +166,7 @@ function buildRoom() {
     new THREE.MeshStandardMaterial({ color: '#efece6', roughness: 1 })
   );
   ceil.rotation.x = Math.PI / 2;
-  ceil.position.set(0, 3.55, 3);
+  ceil.position.set(0, 4.35, 3);
   scene.add(ceil);
 
   const lightbox = new THREE.Mesh(
@@ -174,26 +177,52 @@ function buildRoom() {
   scene.add(lightbox);
 
   // side walls, kept subtle
-  const wallMat = new THREE.MeshStandardMaterial({ map: dottedTexture(), color: 0xffffff, roughness: 0.95 });
+  // the side walls and the south wall now overlap at every corner: they used to stop
+  // short of each other, and the gap between them showed as a bright vertical sliver at
+  // the edge of the shoe and cap views
+  // the side walls carry the same emissive lift as the back wall: without it their tone
+  // stepped hard against the back wall at the corner, and that step is what read as a stray
+  // bright panel at the left of the shoe and cap views
+  const sideTex = dottedTexture();
+  const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0xffffff, roughness: 0.95, emissive: 0xffffff, emissiveMap: sideTex, emissiveIntensity: 0.16 });
   for (const sgn of [-1, 1]) {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 7), wallMat);
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), wallMat);
     w.position.set(sgn * ROOM.x, 1.5, 0);
     w.rotation.y = -sgn * Math.PI / 2;
     w.receiveShadow = true;
     scene.add(w);
   }
-  const south = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 7), wallMat);
+  const south = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 7), wallMat);
   south.position.set(0, 1.5, ROOM.z);
   south.rotation.y = Math.PI;
   south.receiveShadow = true;
   scene.add(south);
+
+  // the wall darkens slightly where it meets the floor: without this the floor and the wall
+  // were the same tone and the room read as one flat surface all the way down
+  const baseCanvas = document.createElement('canvas');
+  baseCanvas.width = 4; baseCanvas.height = 128;
+  const bx = baseCanvas.getContext('2d');
+  const bg = bx.createLinearGradient(0, 0, 0, 128);
+  bg.addColorStop(0, 'rgba(96,84,68,0)');
+  bg.addColorStop(0.65, 'rgba(96,84,68,0.10)');
+  bg.addColorStop(1, 'rgba(86,74,58,0.20)');
+  bx.fillStyle = bg; bx.fillRect(0, 0, 4, 128);
+  const baseTex = new THREE.CanvasTexture(baseCanvas);
+  baseTex.colorSpace = THREE.SRGBColorSpace;
+  const base = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 0.55),
+    new THREE.MeshBasicMaterial({ map: baseTex, transparent: true, depthWrite: false })
+  );
+  base.position.set(0, FLOOR_Y + 0.275, WALL_Z + 0.004);
+  scene.add(base);
 
   // skirting board
   const sk = new THREE.Mesh(
     new THREE.BoxGeometry(18, 0.09, 0.03),
     new THREE.MeshStandardMaterial({ color: '#e6e0d6', roughness: 0.8 })
   );
-  sk.position.set(0, -2.0, WALL_Z + 0.02);
+  sk.position.set(0, FLOOR_Y + 0.05, WALL_Z + 0.02);
   scene.add(sk);
 
   // wall brand
@@ -221,6 +250,109 @@ function buildRoom() {
 const cork = () => new THREE.MeshStandardMaterial({ color: '#c8a878', roughness: 0.92 });
 const glass = () => new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, roughness: 0.15, metalness: 0 });
 const wood = () => new THREE.MeshStandardMaterial({ color: '#c69a63', roughness: 0.8 });
+
+/* a framed print on a wall, drawn on a canvas so it is ours: a thin white frame, an
+   off-white mount and one ink drawing. The reference has a framed print beside the shoe
+   panel and the cap board, and ours was a blank grey box that read as a stray panel. */
+function framedPrint(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = 480; c.height = Math.round(480 * (h / w));
+  const x = c.getContext('2d');
+  draw(x, c.width, c.height);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const g = new THREE.Group();
+  const back = new THREE.Mesh(new THREE.BoxGeometry(w + 0.07, h + 0.07, 0.035),
+    new THREE.MeshStandardMaterial({ color: '#f7f5f1', roughness: 0.72 }));
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86 }));
+  art.position.z = 0.019;
+  g.add(back, art);
+  return g;
+}
+
+function inkPaper(x, W, H) {
+  x.fillStyle = '#f4f1ea';
+  x.fillRect(0, 0, W, H);
+}
+
+function sneakerArt(x, W, H) {
+  inkPaper(x, W, H);
+  const s = W / 480;
+  x.save();
+  x.scale(s, s);
+  x.translate(0, (H / s - 480) / 2);
+  x.fillStyle = '#23211e';
+  x.beginPath();
+  x.moveTo(64, 356);
+  x.bezierCurveTo(66, 300, 96, 258, 150, 252);
+  x.lineTo(206, 248);
+  x.bezierCurveTo(240, 214, 292, 208, 322, 236);
+  x.bezierCurveTo(360, 272, 396, 300, 424, 314);
+  x.bezierCurveTo(452, 328, 462, 340, 462, 356);
+  x.lineTo(462, 372);
+  x.bezierCurveTo(462, 384, 452, 390, 438, 390);
+  x.lineTo(88, 390);
+  x.bezierCurveTo(72, 390, 64, 384, 64, 372);
+  x.closePath();
+  x.fill();
+  // sole
+  x.fillRect(60, 394, 406, 14);
+  // laces and collar, knocked out of the silhouette
+  x.strokeStyle = '#f4f1ea';
+  x.lineWidth = 9;
+  x.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    x.beginPath();
+    x.moveTo(232 + i * 30, 262 + i * 12);
+    x.lineTo(258 + i * 30, 240 + i * 12);
+    x.stroke();
+  }
+  x.beginPath();
+  x.moveTo(206, 250);
+  x.bezierCurveTo(238, 268, 276, 272, 306, 258);
+  x.stroke();
+  x.restore();
+}
+
+function capArt(x, W, H) {
+  inkPaper(x, W, H);
+  const s = W / 480;
+  x.save();
+  x.scale(s, s);
+  x.translate(0, (H / s - 480) / 2);
+  x.fillStyle = '#23211e';
+  x.beginPath();
+  x.moveTo(96, 330);
+  x.bezierCurveTo(96, 214, 160, 150, 244, 150);
+  x.bezierCurveTo(328, 150, 392, 214, 392, 330);
+  x.closePath();
+  x.fill();
+  // brim
+  x.beginPath();
+  x.moveTo(96, 330);
+  x.bezierCurveTo(96, 356, 150, 372, 244, 372);
+  x.bezierCurveTo(330, 372, 400, 366, 428, 344);
+  x.bezierCurveTo(404, 336, 392, 330, 392, 330);
+  x.closePath();
+  x.fill();
+  // button and seams
+  x.beginPath();
+  x.arc(244, 148, 13, 0, Math.PI * 2);
+  x.fill();
+  x.strokeStyle = '#f4f1ea';
+  x.lineWidth = 8;
+  x.lineCap = 'round';
+  for (const dx of [-56, 0, 56]) {
+    x.beginPath();
+    x.moveTo(244 + dx * 0.25, 160);
+    x.quadraticCurveTo(244 + dx * 0.8, 240, 244 + dx, 326);
+    x.stroke();
+  }
+  x.restore();
+}
+
 
 function buildShoeWall() {
   const panel = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.95, 2.9), cork());
@@ -262,14 +394,11 @@ function buildShoeWall() {
     scene.add(chain);
   }
 
-  // framed print beside the shoe panel
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.78, 0.58), new THREE.MeshStandardMaterial({ color: '#f7f5f1', roughness: 0.7 }));
-  frame.position.set(ROOM.x - 0.04, 2.05, 1.32);
-  scene.add(frame);
-  const art = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.68), new THREE.MeshStandardMaterial({ color: '#d9d5cd', roughness: 0.9 }));
-  art.position.set(ROOM.x - 0.06, 2.05, 1.32);
-  art.rotation.y = -Math.PI / 2;
-  scene.add(art);
+  // framed print beside the shoe panel, clear of the panel's edge
+  const print = framedPrint(0.72, 0.95, sneakerArt);
+  print.position.set(ROOM.x - 0.07, 2.02, 2.08);
+  print.rotation.y = -Math.PI / 2;
+  scene.add(print);
 }
 
 function buildCapWall() {
@@ -291,9 +420,10 @@ function buildCapWall() {
   }
   scene.add(dots);
 
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.7, 0.52), new THREE.MeshStandardMaterial({ color: '#f7f5f1', roughness: 0.7 }));
-  frame.position.set(-ROOM.x + 0.04, 2.0, 1.5);
-  scene.add(frame);
+  const print = framedPrint(0.66, 0.88, capArt);
+  print.position.set(-ROOM.x + 0.07, 2.02, 1.92);
+  print.rotation.y = Math.PI / 2;
+  scene.add(print);
 }
 
 function buildBagWall() {
@@ -508,6 +638,9 @@ function makeItem(p) {
   drop.scale.set(1.10, 1.85, 1);
   drop.position.set(0.02, -h * 0.30, -0.05);
   drop.renderOrder = -1;
+  // the drop copy is a garment trick: on the shelf walls it lands in front of the piece and
+  // shows the cut-out as a ghost, so only the clothing wall gets it
+  if (p.category !== 'clothing') drop.material.opacity = 0;
   if (!new URLSearchParams(location.search).has('noshadow')) {
     if (model3d) {
       // a model gets the soft smear only: its own cast shadow rakes across the wall at an
@@ -615,7 +748,9 @@ function slotFor(it, i, n) {
     const k = i - 5;
     const shelf = k < 2 ? 0 : 1;
     const col = k % 2;
-    return [(col - 0.5) * 0.60, (shelf === 0 ? 1.745 : 1.185) + it.h / 2, ROOM.z - 0.26];
+    // in front of the board's front face: at ROOM.z - 0.26 the packs sat inside the board's
+    // depth and its edge cut across their lower half
+    return [(col - 0.5) * 0.60, (shelf === 0 ? 1.745 : 1.185) + it.h / 2, ROOM.z - 0.40];
   }
   return [(i - 2) * 0.40, 2.52, ROOM.z - 0.18];
 }

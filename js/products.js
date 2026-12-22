@@ -1,6 +1,7 @@
 // LOOM catalogue, built to the reel's order.
-// Every image is a real photograph from Unsplash (Unsplash Licence), background
-// removed, so each piece sits on the wall the way the reference does.
+// Every image is a real photograph (Unsplash Licence, or Wikimedia Commons),
+// background removed, and chosen brand-free: no logo, no mark and no person
+// anywhere on the walls. Each piece sits on its wall the way the reference has it.
 // Categories map to a wall in the room: clothing -> rail wall, shoes -> cork
 // shelf wall, caps -> pegboard wall, bags -> wooden shelf unit.
 
@@ -30,10 +31,10 @@ export const PRODUCTS = [
     img: 'assets/products/c10-green.png', aspect: 0.981 },
 
   // ---------- cap pegboard: two rows of four ----------
-  { id: 'k1', name: 'Six-Panel Cap', category: 'caps', price: 32.00, colorName: 'Blue',
+  { id: 'k1', name: 'Knit Beanie', category: 'caps', price: 32.00, colorName: 'Cobalt',
     img: 'assets/products/k1.png', aspect: 0.846 },
   { id: 'k2', name: 'Six-Panel Cap', category: 'caps', price: 32.00, colorName: 'Red',
-    img: 'assets/products/k2.png', aspect: 0.94 },
+    img: 'assets/products/k2.png', aspect: 1.557 },
   { id: 'k3', name: 'Six-Panel Cap', category: 'caps', price: 32.00, colorName: 'Lilac',
     img: 'assets/products/k3.png', aspect: 1.502 },
   { id: 'k4', name: 'Six-Panel Cap', category: 'caps', price: 32.00, colorName: 'White',
@@ -42,50 +43,50 @@ export const PRODUCTS = [
     img: 'assets/products/k5.png', aspect: 1.553 },
   { id: 'k6', name: 'Six-Panel Cap', category: 'caps', price: 32.00, colorName: 'Olive',
     img: 'assets/products/k6.png', aspect: 1.927 },
-  { id: 'k7', name: 'Six-Panel Cap', category: 'caps', price: 32.00, colorName: 'Saffron',
+  { id: 'k7', name: 'Six-Panel Cap', category: 'caps', price: 32.00, colorName: 'Green',
     img: 'assets/products/k7.png', aspect: 1.553 },
-  { id: 'k8', name: 'Six-Panel Cap', category: 'caps', price: 32.00, colorName: 'Charcoal',
+  { id: 'k8', name: 'Six-Panel Cap', category: 'caps', price: 32.00, colorName: 'Navy',
     img: 'assets/products/k8.png', aspect: 1.502 },
 
   // ---------- bag wall: five small bags on hooks, backpacks on the shelves ----------
-  { id: 'b1', name: 'Mini Shoulder Bag', category: 'bags', price: 68.00, colorName: 'Burgundy',
-    img: 'assets/products/b1.png', aspect: 0.796, row: 0 },
+  { id: 'b1', name: 'Mini Shoulder Bag', category: 'bags', price: 68.00, colorName: 'Espresso',
+    img: 'assets/products/b1.png', aspect: 0.791, row: 0 },
   { id: 'b2', name: 'Mini Shoulder Bag', category: 'bags', price: 68.00, colorName: 'Pink',
     img: 'assets/products/b2.png', aspect: 1.11, row: 0 },
   { id: 'b3', name: 'Mini Shoulder Bag', category: 'bags', price: 68.00, colorName: 'Mint',
     img: 'assets/products/b3.png', aspect: 0.964, row: 0 },
-  { id: 'b4', name: 'Mini Shoulder Bag', category: 'bags', price: 68.00, colorName: 'Bone',
-    img: 'assets/products/b4.png', aspect: 1.441, row: 0 },
+  { id: 'b4', name: 'Belt Bag', category: 'bags', price: 68.00, colorName: 'Black',
+    img: 'assets/products/b4.png', aspect: 2.155, row: 0 },
   { id: 'b5', name: 'Mini Shoulder Bag', category: 'bags', price: 68.00, colorName: 'Espresso',
     img: 'assets/products/b5.png', aspect: 0.778, row: 0 },
-  { id: 'b6', name: 'Daypack Backpack', category: 'bags', price: 96.00, colorName: 'Cobalt',
-    img: 'assets/products/b6.png', aspect: 0.877, row: 1 },
-  { id: 'b7', name: 'Daypack Backpack', category: 'bags', price: 96.00, colorName: 'Coral',
-    img: 'assets/products/b7.png', aspect: 0.601, row: 1 },
-  { id: 'b8', name: 'Daypack Backpack', category: 'bags', price: 96.00, colorName: 'Neon Green',
-    img: 'assets/products/b8.png', aspect: 0.808, row: 1 },
-  { id: 'b9', name: 'Daypack Backpack', category: 'bags', price: 96.00, colorName: 'Slate',
-    img: 'assets/products/b9.png', aspect: 0.539, row: 1 },
+  { id: 'b6', name: 'Daypack Backpack', category: 'bags', price: 96.00, colorName: 'Bone',
+    img: 'assets/products/b6.png', aspect: 1.595, row: 1 },
+  { id: 'b7', name: 'Roll-Top Backpack', category: 'bags', price: 96.00, colorName: 'Sand',
+    img: 'assets/products/b7.png', aspect: 1.012, row: 1 },
+  { id: 'b8', name: 'Daypack Backpack', category: 'bags', price: 96.00, colorName: 'Olive',
+    img: 'assets/products/b8.png', aspect: 0.81, row: 1 },
+  { id: 'b9', name: 'Rucksack', category: 'bags', price: 96.00, colorName: 'Slate',
+    img: 'assets/products/b9.png', aspect: 0.759, row: 1 },
 
   // ---------- shoe wall: three rows of three on glass shelves ----------
-  { id: 's1', name: 'Road Trainer', category: 'shoes', price: 135.00, colorName: 'Storm Blue',
-    img: 'assets/products/s1.png', aspect: 1.462 },
-  { id: 's2', name: 'Stability Trainer', category: 'shoes', price: 125.00, colorName: 'Glacier',
-    img: 'assets/products/s2.png', aspect: 1.258 },
-  { id: 's3', name: 'Cushion Runner', category: 'shoes', price: 140.00, colorName: 'Graphite',
-    img: 'assets/products/s3.png', aspect: 1.31 },
-  { id: 's4', name: 'High-Top Court', category: 'shoes', price: 115.00, colorName: 'White / Mint',
-    img: 'assets/products/s4.png', aspect: 0.859 },
-  { id: 's5', name: 'Low Court Sneaker', category: 'shoes', price: 105.00, colorName: 'White',
-    img: 'assets/products/s5.png', aspect: 1.684 },
-  { id: 's6', name: 'Trail Low', category: 'shoes', price: 130.00, colorName: 'Black',
-    img: 'assets/products/s6.png', aspect: 0.423 },
-  { id: 's7', name: 'Distance Runner', category: 'shoes', price: 145.00, colorName: 'Steel',
-    img: 'assets/products/s7.png', aspect: 1.462 },
-  { id: 's8', name: 'Leather Derby', category: 'shoes', price: 165.00, colorName: 'Burgundy',
-    img: 'assets/products/s8.png', aspect: 1.129 },
-  { id: 's9', name: 'Court Leather', category: 'shoes', price: 110.00, colorName: 'Off White',
-    img: 'assets/products/s9.png', aspect: 0.976 }
+  { id: 's1', name: 'Court Sneaker', category: 'shoes', price: 135.00, colorName: 'White',
+    img: 'assets/products/s1.png', aspect: 1.316 },
+  { id: 's2', name: 'Low Sneaker', category: 'shoes', price: 125.00, colorName: 'Mint',
+    img: 'assets/products/s2.png', aspect: 1.577 },
+  { id: 's3', name: 'Court Sneaker', category: 'shoes', price: 140.00, colorName: 'Navy',
+    img: 'assets/products/s3.png', aspect: 1.593 },
+  { id: 's4', name: 'Chukka Boot', category: 'shoes', price: 115.00, colorName: 'Black',
+    img: 'assets/products/s4.png', aspect: 0.981 },
+  { id: 's5', name: 'Derby Boot', category: 'shoes', price: 105.00, colorName: 'Navy',
+    img: 'assets/products/s5.png', aspect: 1.538 },
+  { id: 's6', name: 'Derby', category: 'shoes', price: 130.00, colorName: 'Tan',
+    img: 'assets/products/s6.png', aspect: 1.518 },
+  { id: 's7', name: 'Wingtip Derby', category: 'shoes', price: 145.00, colorName: 'Burgundy',
+    img: 'assets/products/s7.png', aspect: 1.138 },
+  { id: 's8', name: 'Wingtip Derby', category: 'shoes', price: 165.00, colorName: 'Brown',
+    img: 'assets/products/s8.png', aspect: 1.039 },
+  { id: 's9', name: 'Runner', category: 'shoes', price: 110.00, colorName: 'White',
+    img: 'assets/products/s9.png', aspect: 0.91 }
 ];
 
 export const SIZES = {
