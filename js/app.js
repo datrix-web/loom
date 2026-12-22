@@ -49,22 +49,30 @@ function dottedTexture() {
   c.width = c.height = 512;
   const x = c.getContext('2d');
   const grad = x.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#fbf8f2');
-  grad.addColorStop(0.55, '#f3efe7');
-  grad.addColorStop(1, '#e8e2d7');
+  grad.addColorStop(0, '#e6ddca');
+  grad.addColorStop(0.55, '#dbd1bb');
+  grad.addColorStop(1, '#cbbfa6');
   x.fillStyle = grad;
   x.fillRect(0, 0, 512, 512);
-  x.fillStyle = 'rgba(120,110,95,0.30)';
+  // a soft diagonal weave, so the wall reads as fabric-backed board rather than paper
+  x.strokeStyle = 'rgba(128,110,82,0.13)';
+  x.lineWidth = 1.5;
+  for (let d = -512; d < 1024; d += 9) {
+    x.beginPath(); x.moveTo(d, 0); x.lineTo(d + 512, 512); x.stroke();
+    x.beginPath(); x.moveTo(d, 512); x.lineTo(d + 512, 0); x.stroke();
+  }
+  // the dot grid is now a whisper under the weave
+  x.fillStyle = 'rgba(126,114,95,0.045)';
   for (let j = 0; j < 32; j++) {
     for (let i = 0; i < 32; i++) {
       x.beginPath();
-      x.arc(i * 16 + 8 + (j % 2) * 8, j * 16 + 8, 1.9, 0, Math.PI * 2);
+      x.arc(i * 16 + 8 + (j % 2) * 8, j * 16 + 8, 1.4, 0, Math.PI * 2);
       x.fill();
     }
   }
   // fine fabric-like grain over the whole wall
   for (let k = 0; k < 9000; k++) {
-    x.fillStyle = 'rgba(120,110,95,' + (0.02 + Math.random() * 0.05) + ')';
+    x.fillStyle = 'rgba(126,110,86,' + (0.02 + Math.random() * 0.045) + ')';
     x.fillRect(Math.random() * 512, Math.random() * 512, 1.5, 1.5);
   }
   const t = new THREE.CanvasTexture(c);
@@ -72,6 +80,8 @@ function dottedTexture() {
   t.repeat.set(9, 2.6);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
   return t;
 }
 
@@ -99,10 +109,10 @@ function floorTexture() {
 function buildRoom() {
   // back wall
   const wall = new THREE.Mesh(
-    new THREE.PlaneGeometry(18, 5),
+    new THREE.PlaneGeometry(18, 7),
     new THREE.MeshStandardMaterial({ map: dottedTexture(), color: 0xffffff, roughness: 0.95, metalness: 0 })
   );
-  wall.position.set(0, 2.5, WALL_Z);
+  wall.position.set(0, 1.5, WALL_Z);
   wall.receiveShadow = true;
   scene.add(wall);
 
@@ -112,7 +122,7 @@ function buildRoom() {
     new THREE.MeshStandardMaterial({ map: floorTexture(), color: 0xffffff, roughness: 0.9, metalness: 0 })
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0, 3);
+  floor.position.set(0, -1.0, 3);
   floor.receiveShadow = true;
   scene.add(floor);
 
@@ -135,14 +145,14 @@ function buildRoom() {
   // side walls, kept subtle
   const wallMat = new THREE.MeshStandardMaterial({ map: dottedTexture(), color: 0xffffff, roughness: 0.95 });
   for (const sgn of [-1, 1]) {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 5), wallMat);
-    w.position.set(sgn * ROOM.x, 2.5, 0);
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 7), wallMat);
+    w.position.set(sgn * ROOM.x, 1.5, 0);
     w.rotation.y = -sgn * Math.PI / 2;
     w.receiveShadow = true;
     scene.add(w);
   }
-  const south = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 5), wallMat);
-  south.position.set(0, 2.5, ROOM.z);
+  const south = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 7), wallMat);
+  south.position.set(0, 1.5, ROOM.z);
   south.rotation.y = Math.PI;
   south.receiveShadow = true;
   scene.add(south);
@@ -152,7 +162,7 @@ function buildRoom() {
     new THREE.BoxGeometry(18, 0.09, 0.03),
     new THREE.MeshStandardMaterial({ color: '#e6e0d6', roughness: 0.8 })
   );
-  sk.position.set(0, 0.045, WALL_Z + 0.02);
+  sk.position.set(0, -0.955, WALL_Z + 0.02);
   scene.add(sk);
 
   // wall brand
@@ -430,17 +440,17 @@ function makeItem(p) {
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(w * 2.2, h * 1.15),
-    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.85 })
+    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.55 })
   );
-  shadow.position.set(0, -h * 0.14, -0.072);
+  shadow.position.set(0, -h * 0.30, -0.072);
   // A garment-shaped drop shadow behind the piece: the same cut-out painted black and offset,
   // so the wall darkens in the piece's own outline instead of only in a soft blob.
   const drop = new THREE.Mesh(
     geo,
-    new THREE.MeshBasicMaterial({ map: silhouetteShadow(tex.image), transparent: true, opacity: 0.62, depthWrite: false })
+    new THREE.MeshBasicMaterial({ map: tex, color: 0x241f19, transparent: true, opacity: 0.32, depthWrite: false })
   );
-  drop.scale.set(1.06, 1.05, 1);
-  drop.position.set(0.03, -0.085, -0.045);
+  drop.scale.set(1.07, 1.08, 1);
+  drop.position.set(0.02, -h * 0.055, -0.05);
   drop.renderOrder = -1;
   if (!new URLSearchParams(location.search).has('noshadow')) { group.add(drop); group.add(shadow); }
 

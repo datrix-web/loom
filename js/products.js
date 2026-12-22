@@ -24,7 +24,7 @@ export const PRODUCTS = [
     img: 'assets/products/c07-paleblue.png', aspect: 1.169, hanger: false },
   { id: 'c08', name: 'Chore Jacket', category: 'clothing', price: 128.00, colorName: 'Brown',
     img: 'assets/products/c08-brown.png', aspect: 0.535, hanger: false },
-  { id: 'c09', name: 'Loose Windrunner', category: 'clothing', price: 110.00, colorName: 'Black / Volt',
+  { id: 'c09', name: 'Loose Windrunner', category: 'clothing', price: 110.00, colorName: 'Charcoal / Lime',
     img: 'assets/products/c09-black.png', aspect: 0.794, hanger: false },
   { id: 'c10', name: 'Half-Zip Club Fleece', category: 'clothing', price: 78.00, colorName: 'Pine Green',
     img: 'assets/products/c10-green.png', aspect: 0.981, hanger: false },
