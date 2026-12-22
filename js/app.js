@@ -1309,6 +1309,13 @@ async function boot() {
   fitModels();
   layout(false);
   fittedFor = `${activeCat}:${window.innerWidth}x${window.innerHeight}`;
+  // the boot path does its own fit, so it never passes through maybeFit: reveal the rail and
+  // drop the cold-load placeholder here, or the placeholder stays up behind the garments
+  if (!new URLSearchParams(location.search).has('skel')) {
+    document.body.classList.add('ready');
+    const sk = document.getElementById('railskeleton');
+    if (sk) setTimeout(() => sk.remove(), 700);
+  }
   for (const it of items) { it.px = it.tx; it.py = it.ty; it.pz = it.tz; it.sc = it.ts; it.op = it.to; }
   // start each item at its target so nothing flies in on load
   for (const it of items) {
