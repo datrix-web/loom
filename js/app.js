@@ -879,7 +879,7 @@ function updateHoverLabel() {
   if (!hovered || selected) return;
   const v = new THREE.Vector3();
   hovered.mesh.getWorldPosition(v);
-  v.y -= hovered.h * 0.5 * (hovered.sc || 1) * (hovered.model ? 1.25 : 1) + (hovered.model ? 0.20 : 0.11);
+  v.y -= hovered.h * 0.5 * (hovered.sc || 1) * (hovered.model ? 1.12 : 1) + (hovered.model ? 0.06 : 0.11);
   v.project(camera);
   const x = (v.x * 0.5 + 0.5) * window.innerWidth;
   // never let the name slide under the nav pill, however far the hem drops
@@ -1177,7 +1177,10 @@ function tick() {
     }
     if (it.model) {
       const k = 1 + 0.25 * hr;
-      it.group.scale.set(it.sc * k, it.sc * k, it.sc * k);
+      // the rest pose squashes x so ten pieces fit the rail side-on; turned to face the
+      // viewer the same garment is far wider, so the slimming comes back out on hover
+      const kx = k * (1 + 1.55 * hr);
+      it.group.scale.set(it.sc * kx, it.sc * k, it.sc * k);
     } else {
       const esx = (it.sx || 1) + (1.5 - (it.sx || 1)) * hr;
       it.group.scale.set(it.sc * esx, it.sc, it.sc);
