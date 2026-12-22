@@ -178,6 +178,7 @@ function buildRoom() {
   );
   brand.position.set(0, 1.94, WALL_Z + 0.012);
   scene.add(brand);
+  brandMesh = brand;
 
   buildShoeWall();
   buildCapWall();
@@ -290,6 +291,12 @@ function buildBagWall() {
 }
 
 let railMat = null;
+let brandMesh = null;
+function fitBrand(visW) {
+  if (!brandMesh) return;
+  const k = (visW * 0.33) / 1.372;
+  brandMesh.scale.set(k, k, 1);
+}
 function buildRail() {
   const metal = new THREE.MeshStandardMaterial({ color: '#c9c4ba', roughness: 0.35, metalness: 0.55, transparent: true, opacity: 1 });
   railMat = metal;
@@ -598,12 +605,14 @@ function setCatCamera() {
     dist = Math.min(dist, 8.5);
     cam.tdist = dist;
     cam.tpivot.set(0, RAIL_Y - dist * halfFov * 0.36, WALL_Z);
+    fitBrand(2 * dist * halfFov * (window.innerWidth / window.innerHeight));
     const look = new URLSearchParams(location.search).get('look');
     if (look) cam.tyaw += parseFloat(look);
   } else {
     const D = { shoes: 0.9, caps: 0.9, bags: 0.9 }[activeCat] || 0.9;
     cam.tdist = isMobile() ? 0.55 : D;
     cam.tpivot.set(0, 1.5, 0);
+    fitBrand(2 * cam.tdist * Math.tan(camera.fov * Math.PI / 360) * (window.innerWidth / window.innerHeight));
   }
   if (INSTANT) { cam.dist = cam.tdist; cam.yaw = cam.tyaw; cam.pivot.copy(cam.tpivot); }
 }
