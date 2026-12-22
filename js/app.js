@@ -576,7 +576,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = 0.74;
+    const R = 0.66;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => x.w * x.sx;
     let x = 0;
@@ -661,7 +661,7 @@ function fitModels() {
     // the height fit is done; now put every piece on the reel's 8.1% projected width,
     // measured through the camera rather than trusted from the model's own proportions
     const WANT_W = 0.107;
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 4; pass++) {
       it.group.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(it.model);
       const p = new THREE.Vector3();
@@ -671,7 +671,7 @@ function fitModels() {
         x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
       }
       const frac = Math.max(0.001, (x1 - x0) / 2);
-      it.model.scale.x *= THREE.MathUtils.clamp(WANT_W / frac, 0.7, 1.4);
+      it.model.scale.x *= THREE.MathUtils.clamp(WANT_W / frac, 0.35, 3.0);
     }
     const bb = new THREE.Box3().setFromObject(it.model);
     it.h = Math.max(0.02, bb.max.y - bb.min.y);
@@ -702,7 +702,7 @@ function maybeFit() {
   // the rail pose first: on a slow load the fit used to run before the category camera was set,
   // which measured the wrong frame and left the row at whatever size that frame implied
   if (typeof setCatCamera === 'function') setCatCamera();
-  if (Math.abs(cam.dist - cam.tdist) > 0.02) return;
+  if (!INSTANT && Math.abs(cam.dist - cam.tdist) > 0.02) return;
   // put the camera on the rail pose the render will actually use before measuring, or the fit
   // measures a frame the page never shows and the row lands at a different size every load
   cam.yaw = cam.tyaw; cam.pitch = cam.tpitch; cam.pivot.copy(cam.tpivot);
@@ -712,7 +712,13 @@ function maybeFit() {
   camera.updateProjectionMatrix();
   // widths change the slot pitch, which changes where each piece sits in the frame, so fit and
   // lay out together twice and let the two settle on each other
-  for (let pass = 0; pass < 2; pass++) { fitModels(); layout(false); }
+  for (let pass = 0; pass < 3; pass++) {
+    // render once so the camera's world and projection matrices are the ones the page draws
+    // with; measuring before that is what made the row land at a different size on each load
+    renderer.render(scene, camera);
+    fitModels();
+    layout(false);
+  }
   // snap to the new layout so a still taken straight after the fit is never half-moved
   for (const it of items) {
     it.px = it.tx; it.py = it.ty; it.sc = it.ts; it.op = it.to;
