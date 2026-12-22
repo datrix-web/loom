@@ -12,7 +12,7 @@ const cache = new Map();
 // slimmed on its own width and depth until it lands on the reel's proportions: depth a tenth
 // of the height, and a width that projects to 0.254 of the height at the rest angle.
 const RAIL_YAW = 1.13;
-const DEPTH_RATIO = 0.17;
+const DEPTH_RATIO = 0.24;
 const ASPECT = 0.254;
 const C = Math.cos(RAIL_YAW);
 const S = Math.sin(RAIL_YAW);

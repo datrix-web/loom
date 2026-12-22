@@ -795,14 +795,7 @@ export function wallBrand(w = 1400, h = 420) {
   ctx.font = `700 ${h * 0.52}px Inter, Helvetica, Arial, sans-serif`;
   ctx.letterSpacing = `${h * 0.10}px`;
   ctx.fillText('LOOM', w / 2, h * 0.44);
-  // small woven mark under the wordmark
-  ctx.strokeStyle = 'rgba(24,24,26,0.55)';
-  ctx.lineWidth = h * 0.012;
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath();
-    ctx.moveTo(w / 2 - h * 0.11 + i * h * 0.04, h * 0.80);
-    ctx.lineTo(w / 2 + h * 0.11 - i * h * 0.04, h * 0.80);
-    ctx.stroke();
-  }
+  // no mark under the wordmark: the reference has only the name and the small line above it,
+  // and the woven mark read as a stray dash floating in the middle of the wall
   return c;
 }

@@ -36,8 +36,8 @@ const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerH
 const WALL_Z = -3.2;
 const RAIL_Y = 1.62;
 const RAIL_Z = -2.78;
-const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.13);
-const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.29);
+const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.30);
+const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.33);
 const ROOM = { x: 4.35, z: 3.5, h: 3.5 };
 
 // which wall holds which category, and the camera yaw that faces it
@@ -515,9 +515,11 @@ function makeItem(p) {
       // a model gets the soft smear only: its own cast shadow rakes across the wall at an
       // angle the reference never shows
       drop.material.opacity = 0;
-      shadow.material.opacity = 0.24;
-      shadow.scale.set(1.30, 1.65, 1);
-      shadow.position.y = -h * 0.62;
+      // a long, soft pool of shadow behind the piece, the way the reference wall darkens under
+      // the rail, rather than a tight contact smear right under the hem
+      shadow.material.opacity = 0.19;
+      shadow.scale.set(1.55, 2.05, 1);
+      shadow.position.set(0, -h * 0.72, -0.075);
       group.add(shadow);
       model3d.traverse((o) => { o.castShadow = false; });
     }
@@ -695,6 +697,19 @@ function fitModels() {
       const frac = Math.max(0.001, (x1 - x0) / 2);
       it.model.scale.x *= THREE.MathUtils.clamp(WANT_W / frac, 0.4, 2.5);
     }
+    // what the piece actually covers on screen, in world units at the rail: the row is pitched
+    // by this, not by the turned model's bounding box, which is nearly twice as wide and is
+    // what pushed the ends of the row off the frame
+    {
+      const b = new THREE.Box3().setFromObject(it.model);
+      const p = new THREE.Vector3();
+      let x0 = 1e9, x1 = -1e9;
+      for (let k = 0; k < 4; k++) {
+        p.set(k & 1 ? b.max.x : b.min.x, (b.min.y + b.max.y) / 2, k & 2 ? b.max.z : b.min.z).project(camera);
+        x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
+      }
+      it.pw = Math.max(0.02, ((x1 - x0) / 2) * 2 * t * camera.aspect * d);
+    }
     const bb = new THREE.Box3().setFromObject(it.model);
     it.h = Math.max(0.02, bb.max.y - bb.min.y);
     it.w = Math.max(0.02, bb.max.x - bb.min.x);
@@ -713,8 +728,10 @@ function fitHangers() {
     // hang it off the piece's own collar: the bar sits inside the opening and the wire hook
     // reaches the rod, instead of the hanger hanging off a shoulder at the box centre
     const c = it.collar || { x: 0, y: h / 2, z: 0 };
-    const barY = Math.min(c.y - h * 0.03, h / 2 - h * 0.03);
-    it.hanger = buildHanger(barY, h * 0.55 + 0.012, c.z, h * 0.15, h);
+    const barY = Math.min(c.y - h * 0.035, h / 2 - h * 0.035);
+    // the bar is narrower than the collar opening and sits back inside it, so what shows is the
+    // hook above the collar and a hint of wood in the neck, the way the reference has it
+    it.hanger = buildHanger(barY, h * 0.55 + 0.012, c.z - h * 0.01, h * 0.105, h);
     it.hanger.position.x = c.x;
     it.group.add(it.hanger);
   }
