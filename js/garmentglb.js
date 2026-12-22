@@ -27,7 +27,9 @@ function prepare(root) {
   root.position.sub(c);
   root.traverse((o) => {
     if (o.isMesh) {
-      o.castShadow = true;
+      // the shipped models carry no normals (they were the heaviest buffer), so rebuild them
+      if (o.geometry && !o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+      o.castShadow = false;
       o.receiveShadow = false;
       if (o.material) {
         o.material.side = THREE.FrontSide;
