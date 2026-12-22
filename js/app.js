@@ -467,8 +467,10 @@ function makeItem(p) {
   if (p.category === 'clothing') {
     // every piece is normalised to the same on-screen width, so ten of them sit shoulder to
     // shoulder across the frame at the reference's 0.31 height
-    const target = isMobile() ? 0.30 : 0.44;
-    sx = Math.max(0.38, Math.min(0.78, target / Math.max(0.01, h * aspect)));
+    // ten pieces plus nine gaps of 0.23 of a piece must total the frame width, so each piece
+    // reads at frame / 12.07 - the reel's proportion - with every piece fully inside the frame
+    const target = isMobile() ? 0.30 : 0.3405;
+    sx = Math.max(0.30, Math.min(0.78, target / Math.max(0.01, h * aspect)));
   }
   const it = {
     data: p, group, mesh, canvas, tex,
