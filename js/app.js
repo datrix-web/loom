@@ -49,9 +49,11 @@ function dottedTexture() {
   c.width = c.height = 512;
   const x = c.getContext('2d');
   const grad = x.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#e6ddca');
-  grad.addColorStop(0.55, '#dbd1bb');
-  grad.addColorStop(1, '#cbbfa6');
+  grad.addColorStop(0, '#837a6e');
+  grad.addColorStop(0.23, '#8f867a');
+  grad.addColorStop(0.40, '#d3cbbc');
+  grad.addColorStop(0.74, '#a2988a');
+  grad.addColorStop(1, '#8d8377');
   x.fillStyle = grad;
   x.fillRect(0, 0, 512, 512);
   // a soft diagonal weave, so the wall reads as fabric-backed board rather than paper
@@ -171,7 +173,7 @@ function buildRoom() {
   brandTex.colorSpace = THREE.SRGBColorSpace;
   brandTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const brand = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.06, 0.26),
+    new THREE.PlaneGeometry(2.52, 0.62),
     new THREE.MeshBasicMaterial({ map: brandTex, transparent: true, depthWrite: false })
   );
   brand.position.set(0, 1.94, WALL_Z + 0.012);
@@ -289,7 +291,7 @@ function buildBagWall() {
 
 let railMat = null;
 function buildRail() {
-  const metal = new THREE.MeshStandardMaterial({ color: '#a9a49b', roughness: 0.28, metalness: 0.85, transparent: true, opacity: 1 });
+  const metal = new THREE.MeshStandardMaterial({ color: '#c9c4ba', roughness: 0.35, metalness: 0.55, transparent: true, opacity: 1 });
   railMat = metal;
   const len = 6.4;
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0105, len, 20), metal);
@@ -440,17 +442,17 @@ function makeItem(p) {
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(w * 2.2, h * 1.15),
-    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.55 })
+    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.22 })
   );
-  shadow.position.set(0, -h * 0.30, -0.072);
+  shadow.position.set(0, -h * 0.45, -0.072);
   // A garment-shaped drop shadow behind the piece: the same cut-out painted black and offset,
   // so the wall darkens in the piece's own outline instead of only in a soft blob.
   const drop = new THREE.Mesh(
     geo,
-    new THREE.MeshBasicMaterial({ map: tex, color: 0x241f19, transparent: true, opacity: 0.32, depthWrite: false })
+    new THREE.MeshBasicMaterial({ map: tex, color: 0x241f19, transparent: true, opacity: 0.20, depthWrite: false })
   );
-  drop.scale.set(1.07, 1.08, 1);
-  drop.position.set(0.02, -h * 0.055, -0.05);
+  drop.scale.set(1.10, 1.85, 1);
+  drop.position.set(0.02, -h * 0.30, -0.05);
   drop.renderOrder = -1;
   if (!new URLSearchParams(location.search).has('noshadow')) { group.add(drop); group.add(shadow); }
 
@@ -474,6 +476,7 @@ function makeItem(p) {
   }
   const it = {
     data: p, group, mesh, canvas, tex,
+    drop, soft: shadow, hv: 0, tapReveal: false,
     h, w, hangs, yawBase, sx,
     slot: 0,
     // live transform
@@ -682,7 +685,7 @@ function updateHoverLabel() {
   if (!hovered || selected) return;
   const v = new THREE.Vector3();
   hovered.mesh.getWorldPosition(v);
-  v.y -= hovered.h * 0.5 + 0.08;
+  v.y -= hovered.h * 0.5 * (hovered.sc || 1) + 0.11;
   v.project(camera);
   const x = (v.x * 0.5 + 0.5) * window.innerWidth;
   const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
@@ -705,7 +708,23 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const quick = performance.now() - downAt < 450;
   if (dragMoved < 8 && quick) {
     const it = pick();
-    if (it) openProduct(it); else if (selected) closeProduct();
+    if (it) {
+      // on touch there is no hover: the first tap opens the piece up like a hover,
+      // the second tap on the same piece opens the product panel
+      if (e.pointerType !== 'mouse' && !it.tapReveal) {
+        for (const x of items) x.tapReveal = false;
+        it.tapReveal = true;
+        hoverEl.textContent = it.data.name;
+        hoverEl.classList.add('show');
+      } else {
+        it.tapReveal = false;
+        openProduct(it);
+      }
+    } else if (selected) {
+      closeProduct();
+    } else {
+      for (const x of items) x.tapReveal = false;
+    }
   }
 });
 
@@ -875,16 +894,35 @@ function tick() {
   const t = clock.elapsedTime;
 
   // hover state
-  if (!dragging && !selected) {
+  const FORCE_HOVER = new URLSearchParams(location.search).get('hover');
+  if (FORCE_HOVER !== null && !selected) {
+    const cl0 = items.filter((x) => x.data.category === 'clothing');
+    setHover(cl0[parseInt(FORCE_HOVER, 10)] || null);
+  } else if (!dragging && !selected) {
     const it = pick();
     setHover(it);
   } else if (selected) {
     setHover(null);
   }
 
+  // the piece under the cursor (or the one tapped on a phone) opens up; its neighbours
+  // slide aside by about half the width it gains, so the row makes room instead of jumping
+  const reveal = hovered || items.find((x) => x.tapReveal) || null;
+  const cl = items.filter((x) => x.data.category === 'clothing');
+  const rIdx = reveal && reveal.data.category === 'clothing' ? cl.indexOf(reveal) : -1;
+  const REVEAL_SCALE = 1.25;
+
   for (const it of items) {
     const isSel = it === selected;
     let tx = it.tx, ty = it.ty, tz = 0, ts = it.ts, to = it.to;
+    if (rIdx >= 0 && !isSel) {
+      const k2 = cl.indexOf(it);
+      if (k2 >= 0 && k2 !== rIdx) {
+        const d = k2 - rIdx, ad = Math.abs(d);
+        const fall = ad === 1 ? 0.18 : 0;
+        tx += Math.sign(d) * fall * (it.w * it.sx) * (REVEAL_SCALE - 1) * 0.5 * (reveal.pz / 0.30 || 0);
+      }
+    }
 
     if (isSel) {
       tx = it.tx;
@@ -896,9 +934,10 @@ function tick() {
       to = 0;
       ts = it.ts * 0.92;
       tx = it.tx * 1.12;
-    } else if (hovered === it) {
-      tz = 0.10;
-      ts = it.ts * 1.035;
+    } else if (reveal === it) {
+      tz = 0.30;
+      ts = it.ts * REVEAL_SCALE;
+      ty = it.ty - it.h * 0.05;
     }
 
     const k = (isSel ? 3.4 : selected ? 7.0 : 5.0) * (INSTANT ? 60 : 1);
@@ -909,9 +948,14 @@ function tick() {
     it.sc += (ts - it.sc) * f;
     it.op += (to - it.op) * f;
 
+    const hr = Math.min(1, Math.max(0, it.pz / 0.30));
+    if (it.drop) {
+      it.drop.material.opacity = 0.20 + 0.20 * hr;
+      it.soft.material.opacity = 0.22 + 0.15 * hr;
+    }
     const sway = Math.sin(t * 0.7 + it.sway) * 0.006;
     const w = WALLS[it.data.category] || WALLS.clothing;
-    const off = 0.10 + it.pz;
+    const off = 0.10 - it.pz;
     it.group.position.set(
       it.px + w.nx * off,
       it.py + (isSel ? Math.sin(t * 1.1) * 0.004 : 0),
@@ -919,9 +963,10 @@ function tick() {
     );
     it.group.position.x = it.px + w.nx * off;
     it.group.position.z = it.tz + w.nz * off;
-    it.group.rotation.z = sway * (it.hangs ? 1 : 0.4);
-    it.group.rotation.y = (it.rotY || 0) + Math.sin(t * 0.5 + it.sway) * 0.008;
-    it.group.scale.set(it.sc * (it.sx || 1), it.sc, it.sc);
+    it.group.rotation.z = sway * (it.hangs ? 1 : 0.4) + 0.05 * hr;
+    it.group.rotation.y = (it.rotY || 0) + Math.sin(t * 0.5 + it.sway) * 0.008 - 0.26 * hr;
+    const esx = (it.sx || 1) + (1.5 - (it.sx || 1)) * hr;
+    it.group.scale.set(it.sc * esx, it.sc, it.sc);
     it.mesh.material.opacity = it.op;
     it.group.visible = it.op > 0.02;
   }
