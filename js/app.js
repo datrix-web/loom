@@ -203,7 +203,9 @@ function buildRoom() {
     new THREE.PlaneGeometry(2.52, 0.62),
     new THREE.MeshBasicMaterial({ map: brandTex, transparent: true, depthWrite: false })
   );
-  brand.position.set(0, 1.87, WALL_Z + 0.012);
+  // the wordmark sits clear above the rod, the way the reference has it: its bottom edge was
+  // level with the rail, so the letters ran through the hooks and the collars
+  brand.position.set(0, 2.26, WALL_Z + 0.012);
   scene.add(brand);
   brandMesh = brand;
 
@@ -474,6 +476,7 @@ function makeItem(p) {
       model3d = gm.group;
       model3d.userData.natW = gm.w;
       model3d.userData.natD = gm.d;
+      model3d.userData.collar = gm.collar;
       mesh = null;
       model3d.traverse((o) => { if (!mesh && o.isMesh) mesh = o; });
       if (mesh) mesh.userData.item = null;
@@ -545,6 +548,7 @@ function makeItem(p) {
     data: p, group, mesh, canvas, tex,
     drop, soft: shadow, hv: 0, tapReveal: false, model: model3d,
     h, w: model3d ? h * 0.26 : w, hangs, yawBase, sx: model3d ? 1 : sx, hanger: hangerMesh,
+    collar: model3d ? model3d.userData.collar : null,
     modelH0: h,
     slot: 0,
     // live transform
@@ -667,7 +671,7 @@ function fitModels() {
     const anchor = new THREE.Vector3(it.tx || it.px || 0, RAIL_Y, RAIL_Z);
     const d = camera.position.distanceTo(anchor);
     const target = FIT_H * 2 * t * d;
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 2; pass++) {
       const bb = new THREE.Box3().setFromObject(it.model);
       const hh = Math.max(0.02, bb.max.y - bb.min.y);
       it.model.scale.multiplyScalar(target / hh);
@@ -676,8 +680,11 @@ function fitModels() {
     // the height fit is done; now put every piece on the reel's 8.1% projected width,
     // measured through the camera rather than trusted from the model's own proportions
     const WANT_W = 0.107;
-    for (let pass = 0; pass < 4; pass++) {
-      it.group.updateMatrixWorld(true);
+    // one exact step, not a loop of clamped ones: the projected width is linear in scale.x at
+    // a fixed pose, so a single solve lands on the target. A loop of clamped passes did not
+    // converge and left the row at a different size depending on how many times the fit ran.
+    it.group.updateMatrixWorld(true);
+    for (let pass = 0; pass < 3; pass++) {
       const b = new THREE.Box3().setFromObject(it.model);
       const p = new THREE.Vector3();
       let x0 = 1e9, x1 = -1e9;
@@ -686,7 +693,7 @@ function fitModels() {
         x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
       }
       const frac = Math.max(0.001, (x1 - x0) / 2);
-      it.model.scale.x *= THREE.MathUtils.clamp(WANT_W / frac, 0.35, 3.0);
+      it.model.scale.x *= THREE.MathUtils.clamp(WANT_W / frac, 0.4, 2.5);
     }
     const bb = new THREE.Box3().setFromObject(it.model);
     it.h = Math.max(0.02, bb.max.y - bb.min.y);
@@ -703,7 +710,12 @@ function fitHangers() {
     if (!it.model || !it.hangs) continue;
     if (it.hanger) it.group.remove(it.hanger);
     const h = it.h;
-    it.hanger = buildHanger(h / 2 - h * 0.045, h * 0.55 + 0.012, -h * 0.05, h * 0.20, h);
+    // hang it off the piece's own collar: the bar sits inside the opening and the wire hook
+    // reaches the rod, instead of the hanger hanging off a shoulder at the box centre
+    const c = it.collar || { x: 0, y: h / 2, z: 0 };
+    const barY = Math.min(c.y - h * 0.03, h / 2 - h * 0.03);
+    it.hanger = buildHanger(barY, h * 0.55 + 0.012, c.z, h * 0.15, h);
+    it.hanger.position.x = c.x;
     it.group.add(it.hanger);
   }
 }

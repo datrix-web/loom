@@ -12,10 +12,30 @@ const cache = new Map();
 // slimmed on its own width and depth until it lands on the reel's proportions: depth a tenth
 // of the height, and a width that projects to 0.254 of the height at the rest angle.
 const RAIL_YAW = 1.13;
-const DEPTH_RATIO = 0.10;
+const DEPTH_RATIO = 0.17;
 const ASPECT = 0.254;
 const C = Math.cos(RAIL_YAW);
 const S = Math.sin(RAIL_YAW);
+
+// the collar: centroid of the top band of the mesh, which is the opening the hanger's bar
+// sits in. Returned in the centred frame the rest of the code works in.
+function measureCollar(root, bb, c) {
+  const v = new THREE.Vector3();
+  const top = bb.max.y - c.y;
+  const bandTop = top - (bb.max.y - bb.min.y) * 0.09;
+  let n = 0, sx = 0, sz = 0, y = -Infinity;
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += 2) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      v.y -= c.y;
+      if (v.y >= bandTop) { sx += v.x; sz += v.z; n++; if (v.y > y) y = v.y; }
+    }
+  });
+  if (!n) return { x: 0, y: top, z: 0 };
+  return { x: sx / n, y: Math.min(y, top), z: sz / n };
+}
 
 function prepare(root) {
   root.updateMatrixWorld(true);
@@ -72,8 +92,14 @@ function prepare(root) {
   const bb = new THREE.Box3().setFromObject(root);
   const size = bb.getSize(new THREE.Vector3());
   const c = bb.getCenter(new THREE.Vector3());
+  if (new URLSearchParams(location.search).has('dims')) console.log('DIMS ' + JSON.stringify({ w: +raw.x.toFixed(3), d: +raw.z.toFixed(3), h: +raw.y.toFixed(3), kx: +kx.toFixed(3), kz: +kz.toFixed(3), sx: +size.x.toFixed(3), sz: +size.z.toFixed(3) }));
   const inner = new THREE.Group();
   root.position.sub(c);
+  root.updateMatrixWorld(true);
+  // where the hanger actually goes: the collar opening, measured off the mesh instead of
+  // assumed at the bounding box centre. A hood sits above and behind the collar, so the box
+  // centre is not the collar - the hanger used to land on the shoulder because of it.
+  const collar = measureCollar(root, bb, c);
   root.traverse((o) => {
     if (o.isMesh) {
       // the shipped models carry no normals (they were the heaviest buffer), so rebuild them
@@ -87,7 +113,7 @@ function prepare(root) {
     }
   });
   inner.add(root);
-  return { inner, size };
+  return { inner, size, collar };
 }
 
 // Each model is fetched with a hard deadline. A request that stalls (a dropped connection, a
@@ -130,7 +156,8 @@ export function garmentFor(id, height) {
   const inst = e.inner.clone(true);
   inst.scale.setScalar(k);
   group.add(inst);
-  return { group, w: e.size.x * k, d: e.size.z * k };
+  const c = e.collar || { x: 0, y: e.size.y / 2, z: 0 };
+  return { group, w: e.size.x * k, d: e.size.z * k, collar: { x: c.x * k, y: c.y * k, z: c.z * k } };
 }
 
 export function hasGarment(id) { return !!cache.get(id); }
