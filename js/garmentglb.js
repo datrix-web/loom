@@ -90,14 +90,33 @@ function prepare(root) {
   return { inner, size };
 }
 
+// Each model is fetched with a hard deadline. A request that stalls (a dropped connection, a
+// proxy that never answers) used to leave this promise pending forever, and because boot
+// waited on the whole set the room stayed empty with the placeholder bars up and nothing in
+// the console to explain it. A piece whose model cannot be had inside the deadline falls back
+// to its painted cut-out, so the rail is never short of garments.
+const MODEL_TIMEOUT_MS = 12000;
+
+function fetchModel(id) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), MODEL_TIMEOUT_MS);
+  return fetch(`models/${id}.glb`, { signal: ctl.signal, cache: 'force-cache' })
+    .then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.arrayBuffer();
+    })
+    .then((buf) => new Promise((res, rej) => {
+      loader.parse(buf, 'models/', (g) => res(g), (e) => rej(e));
+    }))
+    .finally(() => clearTimeout(timer));
+}
+
 export function preloadGarments(ids) {
   return Promise.all(ids.map((id) => new Promise((res) => {
     if (cache.has(id)) return res(cache.get(id));
-    loader.load(`models/${id}.glb`, (g) => {
-      const e = prepare(g.scene);
-      cache.set(id, e);
-      res(e);
-    }, undefined, () => { cache.set(id, null); res(null); });
+    fetchModel(id)
+      .then((g) => { const e = prepare(g.scene); cache.set(id, e); res(e); })
+      .catch((err) => { console.warn(`garment ${id} unavailable: ${err.message}`); cache.set(id, null); res(null); });
   })));
 }
 

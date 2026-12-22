@@ -567,6 +567,13 @@ function makeItem(p) {
 
 /* --------------------------------------------------------------- layout */
 
+// the camera's world matrix and its inverse must match its current pose before a projection;
+// three only refreshes them during render, which is too late for the fit
+function syncCamera() {
+  camera.updateMatrixWorld(true);
+  camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+}
+
 let activeCat = 'clothing';
 let selected = null;
 
@@ -645,6 +652,11 @@ function fitModels() {
   // scale each garment so it reads at FIT_H of the frame from the camera the rail view
   // settles on. Measured off the model's own world box and iterated, so a model whose
   // stored height is not its drawn height still lands on the number.
+  // The camera matrices must be in step with the pose before anything is measured through
+  // them: on the boot path nothing has been rendered yet, so camera.matrixWorld still held
+  // the identity and every projection below measured the wrong frame. That is what let the
+  // same page land on two different rail sizes depending on whether a frame had been drawn.
+  syncCamera();
   const t = Math.tan((camera.fov * Math.PI) / 360);
   for (const it of items) {
     if (!it.model) continue;
@@ -1285,6 +1297,14 @@ function onResize() {
 }
 window.addEventListener('resize', onResize);
 
+// one way to bring the rail up, used by every path that finishes booting
+function revealRail() {
+  if (new URLSearchParams(location.search).has('skel')) return;
+  document.body.classList.add('ready');
+  const sk = document.getElementById('railskeleton');
+  if (sk) setTimeout(() => sk.remove(), 700);
+}
+
 function loadPhotos() {
   const loader = new THREE.TextureLoader();
   return Promise.all(PRODUCTS.map(p => new Promise(res => {
@@ -1293,15 +1313,24 @@ function loadPhotos() {
   })));
 }
 
+// a request that never settles must not be able to hold the room hostage: every load the
+// first frame depends on gets a deadline, and the page opens with whatever arrived
+function deadline(promise, ms, label) {
+  return Promise.race([
+    promise.catch(() => null),
+    new Promise((res) => setTimeout(() => { console.warn(`${label} deadline hit`); res(null); }, ms))
+  ]);
+}
+
 async function boot() {
   if (document.fonts && document.fonts.ready) {
-    try { await document.fonts.ready; } catch (e) { /* ignore */ }
+    try { await deadline(document.fonts.ready, 1500, 'fonts'); } catch (e) { /* ignore */ }
   }
   buildLights();
   buildRoom();
   buildRail();
-  await loadPhotos();
-  await preloadGarments(PRODUCTS.filter((p) => p.glb).map((p) => p.glb));
+  await deadline(loadPhotos(), 8000, 'photos');
+  await deadline(preloadGarments(PRODUCTS.filter((p) => p.glb).map((p) => p.glb)), 14000, 'garments');
   PRODUCTS.forEach(makeItem);
   camera.fov = isMobile() ? 52 : 40;
   camera.updateProjectionMatrix();
@@ -1309,16 +1338,17 @@ async function boot() {
   cam.dist = cam.tdist; cam.yaw = cam.tyaw; cam.pivot.copy(cam.tpivot);
   // settle the camera before the first frame, fit the garments against it, then place them
   updateCamera(1);
-  fitModels();
-  layout(false);
+  // widths set the slot pitch and the pitch sets where each piece is measured, so fit and lay
+  // out together until the two agree instead of fitting once against the first guess
+  for (let pass = 0; pass < 3; pass++) {
+    fitModels();
+    layout(false);
+    syncCamera();
+  }
   fittedFor = `${activeCat}:${window.innerWidth}x${window.innerHeight}`;
   // the boot path does its own fit, so it never passes through maybeFit: reveal the rail and
   // drop the cold-load placeholder here, or the placeholder stays up behind the garments
-  if (!new URLSearchParams(location.search).has('skel')) {
-    document.body.classList.add('ready');
-    const sk = document.getElementById('railskeleton');
-    if (sk) setTimeout(() => sk.remove(), 700);
-  }
+  revealRail();
   for (const it of items) { it.px = it.tx; it.py = it.ty; it.pz = it.tz; it.sc = it.ts; it.op = it.to; }
   // start each item at its target so nothing flies in on load
   for (const it of items) {
@@ -1334,7 +1364,10 @@ async function boot() {
   if (qp) setTimeout(() => window.__loom.open(qp), 350);
 }
 
-boot();
+// if boot throws the room must still open rather than sit on the placeholder, and if it is
+// somehow still not open after 25s it opens anyway with whatever is on the scene
+boot().catch((e) => { console.error('boot failed', e); revealRail(); });
+setTimeout(() => { if (!document.body.classList.contains('ready')) { console.warn('boot watchdog: revealing'); revealRail(); } }, 25000);
 
 // expose a tiny hook so a screenshot pass can open a product deterministically
 window.__loom = {
@@ -1349,3 +1382,14 @@ window.__loom = {
     layout();
   }
 };
+
+// debug probe: lets an automated check read the rail's real state instead of guessing from a
+// screenshot (same spirit as the ?diag overlay, no effect on the page)
+window.__loomState = () => ({
+  ready: document.body.classList.contains('ready'),
+  skel: !!document.getElementById('railskeleton'),
+  cat: activeCat,
+  cam: { dist: +cam.dist.toFixed(2), tdist: +cam.tdist.toFixed(2) },
+  brand: brandMesh ? { scale: +brandMesh.scale.x.toFixed(3), visible: brandMesh.visible } : null,
+  items: items.map(i => ({ id: i.data.id, op: +i.op.toFixed(2), to: i.to, vis: i.group.visible, h: +i.h.toFixed(3), model: !!i.model }))
+});
