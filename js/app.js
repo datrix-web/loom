@@ -438,8 +438,10 @@ function buildBagWall() {
     sh.receiveShadow = true;
     scene.add(sh);
   }
-  const glow = new THREE.PointLight(0xfff0d8, 6, 4, 2);
-  glow.position.set(0, 1.45, ROOM.z - 0.5);
+  // the shelf glow sat 0.1 in front of the lower packs with intensity 6, so it blew their
+  // front faces out and they read as ghosts; kept as a soft warm fill, further back and dimmer
+  const glow = new THREE.PointLight(0xfff0d8, 1.8, 3.2, 2);
+  glow.position.set(0, 2.25, ROOM.z - 0.62);
   scene.add(glow);
 
   // five hooks for the small bags
