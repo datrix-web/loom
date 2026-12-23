@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PRODUCTS, SIZES } from './products.js';
 import { makeGarment } from './garment3d.js';
-import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=11';
+import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=12';
 import { paintProduct, thumbOf, wallBrand } from './paint.js';
 
 const stage = document.getElementById('stage');
@@ -1899,10 +1899,10 @@ function tick() {
 /* -------------------------------------------------------------- startup */
 
 function buildLights() {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xe8dfd2, 1.05));
-  scene.add(new THREE.AmbientLight(0xffffff, 0.28));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xe8dfd2, 0.95));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.18));
 
-  const key = new THREE.DirectionalLight(0xfff4e4, 1.95);
+  const key = new THREE.DirectionalLight(0xfff4e4, 2.45);
   key.position.set(0.9, 3.3, 5.8);
   key.castShadow = true;
   key.shadow.mapSize.set(3072, 3072);
