@@ -243,6 +243,26 @@ function buildRoom() {
   jwg.addColorStop(0.70, 'rgba(255,250,240,0.07)');
   jwg.addColorStop(1.00, 'rgba(255,250,240,0)');
   jwx.fillStyle = jwg; jwx.fillRect(0, 0, 8, 128);
+  // the wall itself brightens toward its foot in the reference: 202 at the shoulders,
+  // 223 a hand above the floor. Ours held 202 all the way down and read as a panel.
+  const wbCanvas = document.createElement('canvas');
+  wbCanvas.width = 8; wbCanvas.height = 128;
+  const wbx = wbCanvas.getContext('2d');
+  const wbg = wbx.createLinearGradient(0, 0, 0, 128);
+  wbg.addColorStop(0.00, 'rgba(255,250,238,0)');
+  wbg.addColorStop(0.55, 'rgba(255,250,238,0.10)');
+  wbg.addColorStop(0.85, 'rgba(255,250,240,0.24)');
+  wbg.addColorStop(1.00, 'rgba(255,251,242,0.30)');
+  wbx.fillStyle = wbg; wbx.fillRect(0, 0, 8, 128);
+  const wbTex = new THREE.CanvasTexture(wbCanvas);
+  wbTex.colorSpace = THREE.SRGBColorSpace;
+  const wb = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 1.25),
+    new THREE.MeshBasicMaterial({ map: wbTex, transparent: true, depthWrite: false })
+  );
+  wb.position.set(0, FLOOR_Y + 0.625, WALL_Z + 0.015);
+  scene.add(wb);
+
   const jwTex = new THREE.CanvasTexture(jwCanvas);
   jwTex.colorSpace = THREE.SRGBColorSpace;
   const jw = new THREE.Mesh(
@@ -1362,7 +1382,7 @@ function fitModels() {
     // the reel's pieces are turned on the rail, so each reads narrower than its box: ours
     // touched shoulder to shoulder where the reference leaves 4-22px of wall and hook between
     // them. The row keeps its measured span; only the garment in each slot narrows.
-    it.model.scale.x *= 0.76;
+    it.model.scale.x *= 0.68;
     it.baseSX = it.model.scale.x;
   }
 
