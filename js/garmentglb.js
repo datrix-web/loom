@@ -141,7 +141,7 @@ function prepare(root) {
         // the reel's garments read deeper than ours under the same light: pull the dyed
         // colour down a step so the rail has weight instead of looking washed out
         if (o.material.color) o.material.color.multiplyScalar(0.92);
-        o.material.roughnessMap = fabricMaps.rough;
+        o.material.roughnessMap = null;
         o.material.roughness = 1.0;
         o.material.metalness = 0.0;
       }
