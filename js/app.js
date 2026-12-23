@@ -1382,7 +1382,8 @@ function fitModels() {
     // the reel's pieces are turned on the rail, so each reads narrower than its box: ours
     // touched shoulder to shoulder where the reference leaves 4-22px of wall and hook between
     // them. The row keeps its measured span; only the garment in each slot narrows.
-    it.model.scale.x *= 0.62;
+    it.model.scale.x *= 0.80;
+    it.model.scale.z *= 0.80;
     it.baseSX = it.model.scale.x;
   }
 
