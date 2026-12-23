@@ -611,7 +611,7 @@ function buildHanger(topLocal, hookLocal, z, barW = 0.30, s = 1) {
 }
 
 function productSize(p) {
-  if (p.category === 'clothing') return isMobile() ? 0.60 : 0.88;
+  if (p.category === 'clothing') return isMobile() ? 0.56 : 0.81;
   if (p.category === 'caps') return 0.24;
   if (p.category === 'shoes') return 0.28;
   if (p.category === 'bags') return p.row === 1 ? 0.46 : 0.30;
@@ -695,7 +695,42 @@ function cleanCutout(tex) {
   sx2.fillStyle = '#000';
   sx2.fillRect(0, 0, sc.width, sc.height);
   const shadow = new THREE.CanvasTexture(sc);
-  return { clean, shadow };
+
+  // a normal map read off the photograph's own luminance: the folds printed in the image
+  // become surface relief, so the room's light rakes across the cloth instead of the plane
+  // passing it straight through. Small copy: only the broad shape of the folds matters.
+  const nw = Math.min(420, w), nh = Math.max(2, Math.round(nw * h / w));
+  const nc = document.createElement('canvas'); nc.width = nw; nc.height = nh;
+  const ncx = nc.getContext('2d');
+  ncx.drawImage(c, 0, 0, nw, nh);
+  const nd = ncx.getImageData(0, 0, nw, nh);
+  const src = nd.data;
+  const lum = new Float32Array(nw * nh);
+  for (let i = 0, k = 0; i < src.length; i += 4, k++) {
+    const a = src[i + 3] / 255;
+    lum[k] = a < 0.35 ? 0 : (0.299 * src[i] + 0.587 * src[i + 1] + 0.114 * src[i + 2]) / 255;
+  }
+  const STR = 2.6;
+  const nout = ncx.createImageData(nw, nh);
+  for (let y = 0; y < nh; y++) {
+    for (let x = 0; x < nw; x++) {
+      const xm = x > 0 ? x - 1 : x, xp = x < nw - 1 ? x + 1 : x;
+      const ym = y > 0 ? y - 1 : y, yp = y < nh - 1 ? y + 1 : y;
+      const dx = (lum[y * nw + xp] - lum[y * nw + xm]) * STR;
+      const dy = (lum[yp * nw + x] - lum[ym * nw + x]) * STR;
+      const nx2 = -dx, ny2 = -dy, nz2 = 1;
+      const len = Math.sqrt(nx2 * nx2 + ny2 * ny2 + nz2 * nz2) || 1;
+      const i = (y * nw + x) * 4;
+      nout.data[i] = Math.round((nx2 / len * 0.5 + 0.5) * 255);
+      nout.data[i + 1] = Math.round((ny2 / len * 0.5 + 0.5) * 255);
+      nout.data[i + 2] = Math.round((nz2 / len * 0.5 + 0.5) * 255);
+      nout.data[i + 3] = 255;
+    }
+  }
+  ncx.putImageData(nout, 0, 0);
+  const normal = new THREE.CanvasTexture(nc);
+  normal.colorSpace = THREE.NoColorSpace;
+  return { clean, shadow, normal };
 }
 
 function makeItem(p) {
@@ -713,11 +748,12 @@ function makeItem(p) {
 
   // a photographed piece gets its matte cleaned and a silhouette shadow built from it;
   // a painted one already has a clean edge
-  let shadowTex = null;
+  let shadowTex = null, normalTex = null;
   if (p.img) {
     const cleaned = cleanCutout(tex);
     tex = cleaned.clean;
     shadowTex = cleaned.shadow;
+    normalTex = cleaned.normal;
   }
 
   let h = productSize(p);
@@ -747,6 +783,8 @@ function makeItem(p) {
     transparent: true,
     alphaTest: 0.45,
     side: THREE.DoubleSide,
+    normalMap: normalTex || null,
+    normalScale: new THREE.Vector2(0.55, 0.55),
     roughness: 1,
     metalness: 0,
     color: 0xf3ece0
@@ -773,8 +811,19 @@ function makeItem(p) {
     mesh = g.front;
     group3d = g.group;
   }
-  // the cut-out carries its own baked contact shadow, so it needs no shadow-map pass
-  mesh.castShadow = false;
+  // a photographed piece casts a real shadow: the alpha-tested plane goes into the key
+  // light's shadow map, so the wall takes the piece's own outline, raked by the light
+  if (p.img) {
+    mesh.castShadow = true;
+    mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking,
+      map: tex,
+      alphaTest: 0.45,
+      side: THREE.DoubleSide
+    });
+  } else {
+    mesh.castShadow = false;
+  }
 
   const group = new THREE.Group();
   if (model3d) { group.add(model3d); }
@@ -1628,7 +1677,7 @@ function buildLights() {
   const key = new THREE.DirectionalLight(0xfff4e4, 1.95);
   key.position.set(0.9, 3.3, 5.8);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(3072, 3072);
   key.shadow.camera.left = -4.5;
   key.shadow.camera.right = 4.5;
   key.shadow.camera.top = 4;
