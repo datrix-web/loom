@@ -253,14 +253,14 @@ body.ready .rail-skel i{animation:none}
 #floorvig{
   position:fixed;left:0;right:0;bottom:0;top:73.5%;pointer-events:none;z-index:4;
   background:linear-gradient(90deg,
-    rgba(30,24,16,.052) 0%, rgba(30,24,16,.052) 3%, rgba(30,24,16,.029) 8%,
-    rgba(30,24,16,.013) 12%, rgba(30,24,16,.013) 27%,
-    rgba(255,252,244,.06) 30%, rgba(255,252,244,.26) 36%, rgba(255,252,244,.37) 42%,
-    rgba(255,252,244,.38) 50%, rgba(255,252,244,.37) 58%, rgba(255,252,244,.26) 64%,
-    rgba(255,252,244,.06) 70%, rgba(30,24,16,0) 73.5%, rgba(30,24,16,.012) 89%,
-    rgba(30,24,16,.042) 92%, rgba(30,24,16,.092) 95.3%, rgba(30,24,16,.121) 100%);
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 46px);
-          mask-image:linear-gradient(180deg,transparent 0,#000 46px);
+    rgba(30,24,16,.10) 0%, rgba(30,24,16,.095) 4%, rgba(30,24,16,.075) 10%,
+    rgba(30,24,16,.05) 16%, rgba(30,24,16,.02) 24%,
+    rgba(255,252,244,.05) 30%, rgba(255,252,244,.16) 37%, rgba(255,252,244,.24) 44%,
+    rgba(255,252,244,.26) 50%, rgba(255,252,244,.24) 56%, rgba(255,252,244,.16) 63%,
+    rgba(255,252,244,.05) 70%, rgba(30,24,16,.02) 76%, rgba(30,24,16,.05) 84%,
+    rgba(30,24,16,.085) 91%, rgba(30,24,16,.12) 100%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 60px);
+          mask-image:linear-gradient(180deg,transparent 0,#000 60px);
 }
 
 /* the pill's own divider and info button: 1x21 at 12% ink, 31x33 at 14px/700 */
