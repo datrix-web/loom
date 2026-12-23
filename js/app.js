@@ -801,7 +801,7 @@ function buildRail() {
 
 const items = [];
 const pickables = [];
-const woodMat = new THREE.MeshStandardMaterial({ color: '#d7c09a', roughness: 0.7, metalness: 0.02 });
+const woodMat = new THREE.MeshStandardMaterial({ color: '#8a7a5e', roughness: 0.78, metalness: 0.02 });
 const wireMat = new THREE.MeshStandardMaterial({ color: '#9fa1a4', roughness: 0.3, metalness: 0.9 });
 
 function buildHanger(topLocal, hookLocal, z, barW = 0.30, s = 1) {
@@ -811,8 +811,8 @@ function buildHanger(topLocal, hookLocal, z, barW = 0.30, s = 1) {
   // shallow V, a thin wire, and a hook that clears the rod so it is seen against the wall.
   const g = new THREE.Group();
   for (const sgn of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.205 * s, 0.021 * s, 0.024 * s), woodMat);
-    arm.position.set(sgn * 0.092 * s, topLocal + 0.043 * s, z - 0.010 * s);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.135 * s, 0.019 * s, 0.022 * s), woodMat);
+    arm.position.set(sgn * 0.062 * s, topLocal + 0.040 * s, z - 0.010 * s);
     arm.rotation.z = sgn * 0.30;
     g.add(arm);
   }
@@ -1168,13 +1168,13 @@ function makeItem(p) {
       // and the reel's wall goes properly dark where each piece meets it
       const contact = new THREE.Mesh(
         new THREE.PlaneGeometry(w * 1.30, h * 0.30),
-        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.66 })
+        new THREE.MeshBasicMaterial({ map: softShadowTex, color: 0x2a231a, transparent: true, depthWrite: false, opacity: 0.66 })
       );
       contact.position.set(0, -h * 0.46, -0.070);
       group.add(contact);
       const sideShade = new THREE.Mesh(
         new THREE.PlaneGeometry(w * 1.05, h * 1.10),
-        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.52 })
+        new THREE.MeshBasicMaterial({ map: softShadowTex, color: 0x2a231a, transparent: true, depthWrite: false, opacity: 0.52 })
       );
       sideShade.position.set(w * 0.55, -h * 0.14, -0.068);
       group.add(sideShade);
@@ -1279,6 +1279,7 @@ function makeItem(p) {
         o.material.map = null;
         o.material.color.setRGB(p.tint[0], p.tint[1], p.tint[2]);
         o.material.roughness = 0.88;
+        if (o.material.normalMap) o.material.normalScale.set(0.95, 0.95);
       } else {
         o.material.color.multiply(new THREE.Color(p.tint[0], p.tint[1], p.tint[2]));
       }
@@ -1484,7 +1485,7 @@ function fitHangers() {
     const barY = Math.min(cy - h * 0.075, h / 2 - h * 0.075);
     // the bar is narrower than the collar opening and sits back inside it, so what shows is the
     // hook above the collar and a hint of wood in the neck, the way the reference has it
-    it.hanger = buildHanger(barY, h * 0.55 + 0.020, 0, 0.86, 1);
+    it.hanger = buildHanger(barY, h * 0.55 + 0.020, 0, 0.66, 1);
     it.hanger.position.set(cx, 0, cz - h * 0.02);
     it.group.add(it.hanger);
   }
