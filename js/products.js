@@ -29,6 +29,8 @@ export const PRODUCTS = [
     img: 'assets/products/c09-black.jpg', alpha: 'assets/products/c09-black.png', studio: true, aspect: 0.794 },
   { hex: '#1f4d33', id: 'c10', name: 'Half-Zip Fleece', category: 'clothing', glb: 'g10', price: 78.00, colorName: 'Pine Green',
     img: 'assets/products/c10-green.jpg', alpha: 'assets/products/c10-green.png', studio: true, aspect: 0.981 },
+  { hex: '#c9bfae', id: 'c11', name: 'Fleece Hoodie', category: 'clothing', glb: 'g02', price: 88.00, colorName: 'Stone',
+    img: 'assets/products/c02-paleblue-denim.jpg', alpha: 'assets/products/c02-paleblue-denim.png', studio: true, aspect: 0.352 },
 
   // ---------- cap pegboard: two rows of four ----------
   { id: 'k1', name: 'Knit Beanie', category: 'caps', price: 32.00, colorName: 'Cobalt',
