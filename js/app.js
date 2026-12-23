@@ -45,7 +45,7 @@ const RAIL_Y = 1.62;
 const FLOOR_Y = 0.19;
 // the reel's room is not framed dead-centre: the rail row sits left of the middle and the
 // camera looks to the right of the room's centre, so the right wall turns the corner in frame
-const ROW_CX = 0.03;
+const ROW_CX = -0.03;
 // a photo piece is a flat plane, so it needs a shallower turn than a solid model to read at
 // the same width on screen: at the model's 74 degrees a flat cut-out collapses to a sliver
 const PHOTO_YAW = 0.20;
@@ -1270,6 +1270,14 @@ function makeItem(p) {
     scene.add(smear);
     it.smear = smear;
   }
+  if (model3d && p.tint) {
+    model3d.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      o.material = o.material.clone();
+      o.material.color.multiply(new THREE.Color(p.tint[0], p.tint[1], p.tint[2]));
+      o.material.needsUpdate = true;
+    });
+  }
   items.push(it);
   if (model3d) {
     model3d.traverse((o) => { if (o.isMesh) { o.userData.item = it; pickables.push(o); } });
@@ -1299,7 +1307,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = -0.330;
+    const R = -0.354;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => (x.model ? x.w * x.sx : x.w * x.sx * Math.cos(PHOTO_YAW));
     let x = 0;
@@ -1937,7 +1945,7 @@ function tick() {
       // hang from the rod: the collar stays just under it however far the piece grows
       // the piece grows twice on hover (reveal scale, then the hover grow), so the drop
       // from the rod has to allow for both or the collar climbs over the rod
-      ty = it.model ? (RAIL_Y - 0.02 - it.h * 0.08 - it.h * ts * 1.25 * 0.5) : it.ty - it.h * 0.05;
+      ty = it.model ? (RAIL_Y - 0.079 - it.h * 0.08 - it.h * ts * 1.25 * 0.5) : it.ty - it.h * 0.05;
     }
 
     const k = (isSel ? 3.4 : selected ? 7.0 : 5.0) * (INSTANT ? 60 : 1);
