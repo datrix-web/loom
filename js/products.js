@@ -30,6 +30,7 @@ export const PRODUCTS = [
   { hex: '#1f4d33', id: 'c10', name: 'Half-Zip Fleece', category: 'clothing', glb: 'g10', price: 78.00, colorName: 'Pine Green',
     img: 'assets/products/c10-green.jpg', alpha: 'assets/products/c10-green.png', studio: true, aspect: 0.981 },
   { hex: '#c9bfae', id: 'c11', name: 'Fleece Hoodie', category: 'clothing', glb: 'g02', price: 88.00, colorName: 'Stone',
+    tint: [1.16, 1.00, 0.86],
     img: 'assets/products/c02-paleblue-denim.jpg', alpha: 'assets/products/c02-paleblue-denim.png', studio: true, aspect: 0.352 },
 
   // ---------- cap pegboard: two rows of four ----------
