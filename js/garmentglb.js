@@ -42,7 +42,7 @@ const cache = new Map();
 // of the height, and a width that projects to 0.254 of the height at the rest angle.
 const RAIL_YAW = 0.60;
 const DEPTH_RATIO = 0.20;
-const ASPECT = 0.300;
+const ASPECT = 0.440;
 const C = Math.cos(RAIL_YAW);
 const S = Math.sin(RAIL_YAW);
 
