@@ -253,12 +253,12 @@ body.ready .rail-skel i{animation:none}
 #floorvig{
   position:fixed;left:0;right:0;bottom:0;top:73.5%;pointer-events:none;z-index:4;
   background:linear-gradient(90deg,
-    rgba(30,24,16,.10) 0%, rgba(30,24,16,.095) 4%, rgba(30,24,16,.075) 10%,
-    rgba(30,24,16,.05) 16%, rgba(30,24,16,.02) 24%,
+    rgba(30,24,16,.07) 0%, rgba(30,24,16,.067) 4%, rgba(30,24,16,.052) 10%,
+    rgba(30,24,16,.035) 16%, rgba(30,24,16,.014) 24%,
     rgba(255,252,244,.05) 30%, rgba(255,252,244,.16) 37%, rgba(255,252,244,.24) 44%,
     rgba(255,252,244,.26) 50%, rgba(255,252,244,.24) 56%, rgba(255,252,244,.16) 63%,
-    rgba(255,252,244,.05) 70%, rgba(30,24,16,.02) 76%, rgba(30,24,16,.05) 84%,
-    rgba(30,24,16,.085) 91%, rgba(30,24,16,.12) 100%);
+    rgba(255,252,244,.05) 70%, rgba(30,24,16,.03) 76%, rgba(30,24,16,.08) 84%,
+    rgba(30,24,16,.13) 91%, rgba(30,24,16,.18) 100%);
   /* the wall's profile belongs to the strip nearest the wall: it fades out as the floor
      comes toward the camera, where the reference is a flat wash instead */
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 6px,#000 34%,transparent 78%);
@@ -267,7 +267,7 @@ body.ready .rail-skel i{animation:none}
 /* and the floor darkens evenly as it comes forward */
 #floorvig2{
   position:fixed;left:0;right:0;bottom:0;top:73.5%;pointer-events:none;z-index:4;
-  background:rgba(30,24,16,.055);
+  background:rgba(30,24,16,.035);
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 70px,#000 100%);
           mask-image:linear-gradient(180deg,transparent 0,#000 70px,#000 100%);
 }
