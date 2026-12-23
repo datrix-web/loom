@@ -1170,7 +1170,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = -0.110;
+    const R = -0.500;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => (x.model ? x.w * x.sx : x.w * x.sx * Math.cos(PHOTO_YAW));
     let x = 0;
@@ -1271,7 +1271,7 @@ function fitModels() {
     }
     // the height fit is done; now put every piece on the reel's 8.1% projected width,
     // measured through the camera rather than trusted from the model's own proportions
-    const WANT_W = 0.072;
+    const WANT_W = 0.115;
     // one exact step, not a loop of clamped ones: the projected width is linear in scale.x at
     // a fixed pose, so a single solve lands on the target. A loop of clamped passes did not
     // converge and left the row at a different size depending on how many times the fit ran.
