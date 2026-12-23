@@ -4,6 +4,35 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+// The shipped meshes are smooth shells: at page size they read as plastic, while the
+// reference's cloth shows weave and fold. A fine procedural weave as a normal map, plus a
+// matching roughness break-up, is enough to stop the surface reading as a shell.
+const fabricMaps = (() => {
+  const N = 256;
+  const c = document.createElement('canvas'); c.width = c.height = N;
+  const x = c.getContext('2d');
+  const img = x.createImageData(N, N);
+  let seed = 12345;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let y = 0; y < N; y++) {
+    for (let i = 0; i < N; i++) {
+      const k = (y * N + i) * 4;
+      const weave = (Math.sin(i * 1.6) * Math.sin(y * 1.6)) * 0.5 + (rnd() - 0.5) * 0.9;
+      const g = Math.round(128 + weave * 46);
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = g;
+      img.data[k + 3] = 255;
+    }
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(5, 7);
+  const r = new THREE.CanvasTexture(c);
+  r.wrapS = r.wrapT = THREE.RepeatWrapping;
+  r.repeat.set(11, 15);
+  return { normal: t, rough: r };
+})();
+
 const loader = new GLTFLoader();
 const cache = new Map();
 
@@ -11,9 +40,9 @@ const cache = new Map();
 // once it is turned off the wall. These models are modelled as puffed volumes, so each one is
 // slimmed on its own width and depth until it lands on the reel's proportions: depth a tenth
 // of the height, and a width that projects to 0.254 of the height at the rest angle.
-const RAIL_YAW = 1.13;
-const DEPTH_RATIO = 0.24;
-const ASPECT = 0.254;
+const RAIL_YAW = 0.60;
+const DEPTH_RATIO = 0.20;
+const ASPECT = 0.300;
 const C = Math.cos(RAIL_YAW);
 const S = Math.sin(RAIL_YAW);
 
@@ -112,6 +141,9 @@ function prepare(root) {
         // the reel's garments read deeper than ours under the same light: pull the dyed
         // colour down a step so the rail has weight instead of looking washed out
         if (o.material.color) o.material.color.multiplyScalar(0.86);
+        o.material.roughnessMap = fabricMaps.rough;
+        o.material.roughness = 0.94;
+        o.material.metalness = 0.0;
       }
     }
   });
