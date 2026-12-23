@@ -41,8 +41,8 @@ const FLOOR_Y = 0.19;
 const ROW_CX = 0.03;
 // a photo piece is a flat plane, so it needs a shallower turn than a solid model to read at
 // the same width on screen: at the model's 74 degrees a flat cut-out collapses to a sliver
-const PHOTO_YAW = 1.10;
-const PHOTO_MAX_PROJ = 0.36;
+const PHOTO_YAW = 0.20;
+const PHOTO_MAX_PROJ = 0.62;
 const CAM_CX = 1.68;
 const RAIL_CX = 0.25;
 const RAIL_LEN = 4.5;
@@ -185,16 +185,67 @@ function buildRoom() {
   floor.receiveShadow = true;
   scene.add(floor);
 
-  // ceiling with a recessed light box, like the reference
+  // ceiling: the reel has no hard grey bar up there, it is a soft warm gradient that melts
+  // into the wall at the junction, so the plane carries a gradient instead of a flat colour
+  const ceilCanvas = document.createElement('canvas');
+  ceilCanvas.width = 8; ceilCanvas.height = 128;
+  const cgx = ceilCanvas.getContext('2d');
+  const cg = cgx.createLinearGradient(0, 0, 0, 128);
+  cg.addColorStop(0.00, '#efe6d1');
+  cg.addColorStop(0.22, '#f5ecd8');
+  cg.addColorStop(0.55, '#faf2e1');
+  cg.addColorStop(1.00, '#fdf7ea');
+  cgx.fillStyle = cg; cgx.fillRect(0, 0, 8, 128);
+  const ceilTex = new THREE.CanvasTexture(ceilCanvas);
+  ceilTex.colorSpace = THREE.SRGBColorSpace;
   const ceil = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 16),
-    new THREE.MeshStandardMaterial({ color: '#e7dfcd', roughness: 1, emissive: '#e7dfcd', emissiveIntensity: 0.06 })
+    new THREE.MeshBasicMaterial({ map: ceilTex })
   );
   ceil.rotation.x = Math.PI / 2;
   // the reel shows the wall meeting the ceiling near the top of the frame: at 4.35 the
   // junction sat above the frame and the wall ran off the top edge
   ceil.position.set(0, 2.88, 3);
   scene.add(ceil);
+
+  // and a soft blend across the junction itself, so the ceiling does not start on a line
+  const jnCanvas = document.createElement('canvas');
+  jnCanvas.width = 8; jnCanvas.height = 64;
+  const jnx = jnCanvas.getContext('2d');
+  const jg = jnx.createLinearGradient(0, 0, 0, 64);
+  jg.addColorStop(0.00, 'rgba(247,240,226,0)');
+  jg.addColorStop(0.55, 'rgba(247,240,226,0.55)');
+  jg.addColorStop(1.00, 'rgba(247,241,228,0.95)');
+  jnx.fillStyle = jg; jnx.fillRect(0, 0, 8, 64);
+  const jnTex = new THREE.CanvasTexture(jnCanvas);
+  jnTex.colorSpace = THREE.SRGBColorSpace;
+  const joint = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 0.9),
+    new THREE.MeshBasicMaterial({ map: jnTex, transparent: true, depthWrite: false })
+  );
+  joint.rotation.x = Math.PI / 2;
+  joint.position.set(0, 2.879, 2.55);
+  scene.add(joint);
+
+  // the junction itself still started on a line, so the wall carries a warm band that fades
+  // down out of the ceiling: the two surfaces meet in a gradient, not an edge
+  const bandCanvas = document.createElement('canvas');
+  bandCanvas.width = 8; bandCanvas.height = 128;
+  const bnx = bandCanvas.getContext('2d');
+  const bgr = bnx.createLinearGradient(0, 0, 0, 128);
+  bgr.addColorStop(0.00, 'rgba(250,243,229,0.95)');
+  bgr.addColorStop(0.35, 'rgba(250,243,229,0.55)');
+  bgr.addColorStop(0.70, 'rgba(250,244,231,0.18)');
+  bgr.addColorStop(1.00, 'rgba(250,244,231,0)');
+  bnx.fillStyle = bgr; bnx.fillRect(0, 0, 8, 128);
+  const bandTex = new THREE.CanvasTexture(bandCanvas);
+  bandTex.colorSpace = THREE.SRGBColorSpace;
+  const band = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 0.85),
+    new THREE.MeshBasicMaterial({ map: bandTex, transparent: true, depthWrite: false })
+  );
+  band.position.set(0, 2.88 - 0.425, WALL_Z + 0.009);
+  scene.add(band);
 
   const lightbox = new THREE.Mesh(
     new THREE.BoxGeometry(4.6, 0.05, 0.9),
@@ -599,6 +650,54 @@ function silhouetteShadow(src) {
 }
 
 let group3d = null;
+
+// The cut-outs were made against a white background, so their edge pixels are a blend of
+// cloth and paper: that pale rim is what drew a halo around every piece and made them read
+// as stickers on the wall. Tighten the alpha ramp so the paper-thin fringe is thrown away
+// and the edge that survives is cloth, then build a blurred silhouette of the same alpha
+// for the shadow the piece throws on the wall.
+function cleanCutout(tex) {
+  const im = tex.image;
+  if (!im || !im.width) return { clean: tex, shadow: null };
+  const w = Math.min(im.width, 900), h = Math.max(1, Math.round(w * im.height / im.width));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const cx = c.getContext('2d');
+  cx.drawImage(im, 0, 0, w, h);
+  const id = cx.getImageData(0, 0, w, h);
+  const d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3] / 255;
+    if (a <= 0.02) { d[i + 3] = 0; continue; }
+    // 0 below 0.30, 1 above 0.78: the fringe never reaches the frame
+    const a2 = Math.min(1, Math.max(0, (a - 0.30) / 0.48));
+    if (a < 0.78) {
+      const inv = (1 - a) * 1.0;
+      for (let k = 0; k < 3; k++) {
+        const v = (d[i + k] - inv * 255) / Math.max(a, 0.35);
+        d[i + k] = Math.max(0, Math.min(255, v));
+      }
+    }
+    d[i + 3] = Math.round(a2 * 255);
+  }
+  cx.putImageData(id, 0, 0);
+  const clean = new THREE.CanvasTexture(c);
+  clean.colorSpace = THREE.SRGBColorSpace;
+  clean.anisotropy = tex.anisotropy || 1;
+  clean.needsUpdate = true;
+
+  const sc = document.createElement('canvas');
+  sc.width = Math.max(4, Math.round(w / 2)); sc.height = Math.max(4, Math.round(h / 2));
+  const sx2 = sc.getContext('2d');
+  sx2.filter = 'blur(' + Math.max(5, Math.round(sc.width * 0.030)) + 'px)';
+  sx2.drawImage(c, 0, 0, sc.width, sc.height);
+  sx2.filter = 'none';
+  sx2.globalCompositeOperation = 'source-in';
+  sx2.fillStyle = '#000';
+  sx2.fillRect(0, 0, sc.width, sc.height);
+  const shadow = new THREE.CanvasTexture(sc);
+  return { clean, shadow };
+}
+
 function makeItem(p) {
   let tex, canvas = null, aspect = p.aspect;
   if (p.photo) {
@@ -611,6 +710,15 @@ function makeItem(p) {
   }
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+  // a photographed piece gets its matte cleaned and a silhouette shadow built from it;
+  // a painted one already has a clean edge
+  let shadowTex = null;
+  if (p.img) {
+    const cleaned = cleanCutout(tex);
+    tex = cleaned.clean;
+    shadowTex = cleaned.shadow;
+  }
 
   let h = productSize(p);
   if (p.category === 'clothing' && !(p.glb && hasGarment(p.glb) && !new URLSearchParams(location.search).has('flat'))) {
@@ -637,10 +745,11 @@ function makeItem(p) {
   const mat = new THREE.MeshStandardMaterial({
     map: tex,
     transparent: true,
-    alphaTest: 0.06,
+    alphaTest: 0.45,
     side: THREE.DoubleSide,
-    roughness: 0.94,
-    metalness: 0
+    roughness: 1,
+    metalness: 0,
+    color: 0xf3ece0
   });
 
   let mesh = new THREE.Mesh(geo, mat);
@@ -674,17 +783,23 @@ function makeItem(p) {
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(w * 2.2, h * 1.15),
-    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.22 })
+    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.16 })
   );
   shadow.position.set(0, -h * 0.45, -0.072);
-  // A garment-shaped drop shadow behind the piece: the same cut-out painted black and offset,
-  // so the wall darkens in the piece's own outline instead of only in a soft blob.
+  // A garment-shaped drop shadow behind the piece: the piece's own cleaned alpha, blurred,
+  // pushed right and down the way the reel's left-hand light throws it, so the wall darkens
+  // in the piece's own outline and the piece sits on the wall instead of floating in front.
   const drop = new THREE.Mesh(
-    geo,
-    new THREE.MeshBasicMaterial({ map: tex, color: 0x241f19, transparent: true, opacity: 0.20, depthWrite: false })
+    new THREE.PlaneGeometry(w * 1.08, h * 1.05),
+    new THREE.MeshBasicMaterial({
+      map: shadowTex || tex,
+      color: shadowTex ? 0x241d14 : 0x241f19,
+      transparent: true,
+      opacity: shadowTex ? 0.46 : 0.20,
+      depthWrite: false
+    })
   );
-  drop.scale.set(1.10, 1.85, 1);
-  drop.position.set(0.02, -h * 0.30, -0.05);
+  drop.position.set(w * 0.09, -h * 0.17, -0.045);
   drop.renderOrder = -1;
   // the drop copy is a garment trick: on the shelf walls it lands in front of the piece and
   // shows the cut-out as a ghost, so only the clothing wall gets it
@@ -750,7 +865,7 @@ function makeItem(p) {
     // ten pieces plus nine gaps of 0.23 of a piece must total the frame width, so each piece
     // reads at frame / 12.07 - the reel's proportion - with every piece fully inside the frame
     const target = isMobile() ? 0.30 : 0.3405;
-    sx = Math.max(0.30, Math.min(0.78, target / Math.max(0.01, h * aspect)));
+    sx = Math.max(0.30, Math.min(0.95, target / Math.max(0.01, h * aspect * Math.cos(PHOTO_YAW))));
   }
   const it = {
     data: p, group, mesh, canvas, tex,
@@ -795,9 +910,9 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = 0.23;
+    const R = -0.02;
     const cl = items.filter((x) => x.data.category === 'clothing');
-    const wOf = (x) => (x.model ? x.w * x.sx : x.w * Math.cos(PHOTO_YAW));
+    const wOf = (x) => (x.model ? x.w * x.sx : x.w * x.sx * Math.cos(PHOTO_YAW));
     let x = 0;
     for (let k = 0; k < i && k < cl.length; k++) x += wOf(cl[k]) * (1 + R);
     x += wOf(it) / 2;
@@ -808,7 +923,7 @@ function slotFor(it, i, n) {
     // a narrow frame shows fewer pieces at the same world pitch, which reads as a sparse rail:
     // pull the row together so the gaps stay a fifth of a piece on a phone too
     const tight = isMobile() ? 0.60 : 1;
-    return [(x - total / 2) * tight + ROW_CX, RAIL_Y - it.h / 2 + (it.model ? -0.012 - it.h * 0.05 : it.h * (it.hookF || 0)), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.045 : 0)];
+    return [(x - total / 2) * tight + ROW_CX, RAIL_Y - it.h / 2 + (it.model ? -0.012 - it.h * 0.05 : it.h * (it.hookF || 0)), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.02 : 0)];
   }
   if (p.category === 'shoes') {
     const row = Math.floor(i / 3), col = i % 3;
@@ -1425,7 +1540,7 @@ function tick() {
 
     const hr = Math.min(1, Math.max(0, it.pz / (it.model ? 0.85 : 0.30)));
     if (it.drop) {
-      it.drop.material.opacity = 0.20 + 0.20 * hr;
+      it.drop.material.opacity = 0.46 + 0.16 * hr;
       it.soft.material.opacity = 0.22 + 0.15 * hr;
     }
     const sway = Math.sin(t * 0.7 + it.sway) * 0.006;
@@ -1509,7 +1624,7 @@ function buildLights() {
   scene.add(new THREE.HemisphereLight(0xffffff, 0xe8dfd2, 1.05));
   scene.add(new THREE.AmbientLight(0xffffff, 0.28));
 
-  const key = new THREE.DirectionalLight(0xfff4e4, 2.35);
+  const key = new THREE.DirectionalLight(0xfff4e4, 1.95);
   key.position.set(0.9, 3.3, 5.8);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -1524,7 +1639,7 @@ function buildLights() {
   key.shadow.radius = 2.5;
   scene.add(key);
 
-  const fill = new THREE.DirectionalLight(0xffeedd, 0.45);
+  const fill = new THREE.DirectionalLight(0xffeedd, 0.62);
   fill.position.set(-4.5, 3, 3.5);
   scene.add(fill);
 
