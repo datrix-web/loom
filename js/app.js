@@ -1265,7 +1265,9 @@ function slotFor(it, i, n) {
     // models hang a little lower so the collar sits under the rod and only the hook is above it
     // a narrow frame shows fewer pieces at the same world pitch, which reads as a sparse rail:
     // pull the row together so the gaps stay a fifth of a piece on a phone too
-    const tight = isMobile() ? 0.60 : 1;
+    // the pieces are narrower than they were when this was tuned, so 0.60 piled them on
+    // top of each other on a phone; 0.92 keeps the desktop gaps at any width
+    const tight = isMobile() ? 0.92 : 1;
     return [(x - total / 2) * tight + ROW_CX, RAIL_Y - it.h / 2 + (it.model ? -0.012 - it.h * 0.05 : -0.108), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.02 : 0)];
   }
   if (p.category === 'shoes') {
