@@ -365,7 +365,7 @@ function buildRoom() {
   ceil.rotation.x = Math.PI / 2;
   // the reel shows the wall meeting the ceiling near the top of the frame: at 4.35 the
   // junction sat above the frame and the wall ran off the top edge
-  ceil.position.set(0, 3.05, 3);
+  ceil.position.set(0, 3.09, 3);
   scene.add(ceil);
 
   // and a soft blend across the junction itself, so the ceiling does not start on a line
@@ -374,8 +374,8 @@ function buildRoom() {
   const jnx = jnCanvas.getContext('2d');
   const jg = jnx.createLinearGradient(0, 0, 0, 64);
   jg.addColorStop(0.00, 'rgba(224,218,205,0)');
-  jg.addColorStop(0.55, 'rgba(224,218,205,0.45)');
-  jg.addColorStop(1.00, 'rgba(226,220,207,0.85)');
+  jg.addColorStop(0.55, 'rgba(224,218,205,0.22)');
+  jg.addColorStop(1.00, 'rgba(226,220,207,0.40)');
   jnx.fillStyle = jg; jnx.fillRect(0, 0, 8, 64);
   const jnTex = new THREE.CanvasTexture(jnCanvas);
   jnTex.colorSpace = THREE.SRGBColorSpace;
@@ -440,8 +440,11 @@ function buildRoom() {
     return tx;
   })();
   const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0x2a2722, roughness: 0.95, emissive: 0xffffff, emissiveMap: sideGrad, emissiveIntensity: 0.82 });
+  const wallMatRight = wallMat.clone();
+  wallMatRight.emissiveIntensity = 0.71;
+  wallMat.emissiveIntensity = 0.76;
   for (const sgn of [-1, 1]) {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), wallMat);
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), sgn < 0 ? wallMat : wallMatRight);
     w.position.set(sgn * ROOM.x, 1.5, 0);
     w.rotation.y = -sgn * Math.PI / 2;
     w.receiveShadow = true;
