@@ -35,7 +35,13 @@ const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerH
 
 const WALL_Z = -3.2;
 const RAIL_Y = 1.62;
-const FLOOR_Y = 0.10;
+const FLOOR_Y = 0.02;
+// the reel's room is not framed dead-centre: the rail row sits left of the middle and the
+// camera looks to the right of the room's centre, so the right wall turns the corner in frame
+const ROW_CX = 0.58;
+const CAM_CX = 2.10;
+const RAIL_CX = 0.97;
+const RAIL_LEN = 4.5;
 const RAIL_Z = -2.78;
 const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.30);
 const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.15);
@@ -185,8 +191,12 @@ function buildRoom() {
   // bright panel at the left of the shoe and cap views
   const sideTex = dottedTexture();
   const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0xffffff, roughness: 0.95, emissive: 0xffffff, emissiveMap: sideTex, emissiveIntensity: 0.16 });
+  // the side walls run well past the camera now that the rail view looks off-centre: at 7.6
+  // they stopped short of the south wall and the bags wall showed through the gap at the
+  // right edge of the clothing view
+  const sideMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0xf6f2ea, roughness: 0.95, emissive: 0xffffff, emissiveMap: sideTex, emissiveIntensity: 0.12 });
   for (const sgn of [-1, 1]) {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), wallMat);
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(16, 7), sideMat);
     w.position.set(sgn * ROOM.x, 1.5, 0);
     w.rotation.y = -sgn * Math.PI / 2;
     w.receiveShadow = true;
@@ -236,13 +246,29 @@ function buildRoom() {
   );
   // the wordmark sits clear above the rod, the way the reference has it: its bottom edge was
   // level with the rail, so the letters ran through the hooks and the collars
-  brand.position.set(0, 2.26, WALL_Z + 0.012);
+  brand.position.set(ROW_CX + 0.10, 2.06, WALL_Z + 0.012);
   scene.add(brand);
   brandMesh = brand;
 
-  buildShoeWall();
-  buildCapWall();
-  buildBagWall();
+  // each category's wall dressing lives in its own group: now that the rail view looks
+  // off-centre, the right wall runs off the edge of the frame and the shoe wall hanging on it
+  // showed as a tan sliver at the right edge. Only the wall the camera faces is visible.
+  const wrap = (cat, fn) => {
+    const before = new Set(scene.children);
+    fn();
+    const g = new THREE.Group();
+    for (const ch of scene.children.slice()) if (!before.has(ch)) { scene.remove(ch); g.add(ch); }
+    scene.add(g);
+    wallProps[cat] = g;
+  };
+  wrap('shoes', buildShoeWall);
+  wrap('caps', buildCapWall);
+  wrap('bags', buildBagWall);
+}
+
+const wallProps = {};
+function showWallProps() {
+  for (const k of Object.keys(wallProps)) wallProps[k].visible = (activeCat === k);
 }
 
 /* --- the reel's other three walls --------------------------------------- */
@@ -465,27 +491,27 @@ function fitBrand(visW) {
 function buildRail() {
   const metal = new THREE.MeshStandardMaterial({ color: '#c9c4ba', roughness: 0.35, metalness: 0.55, transparent: true, opacity: 1 });
   railMat = metal;
-  const len = 6.4;
+  const len = RAIL_LEN;
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0105, len, 20), metal);
   bar.rotation.z = Math.PI / 2;
-  bar.position.set(0, RAIL_Y, RAIL_Z);
+  bar.position.set(RAIL_CX, RAIL_Y, RAIL_Z);
   bar.castShadow = false;
   scene.add(bar);
 
   for (const s of [-1, 1]) {
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), metal);
     cap.castShadow = false;
-    cap.position.set(s * len / 2, RAIL_Y, RAIL_Z);
+    cap.position.set(RAIL_CX + s * len / 2, RAIL_Y, RAIL_Z);
     scene.add(cap);
 
     const armLen = RAIL_Z - WALL_Z + 0.02;
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, armLen, 12), metal);
     arm.rotation.x = Math.PI / 2;
-    arm.position.set(s * (len / 2 - 0.05), RAIL_Y, WALL_Z + armLen / 2);
+    arm.position.set(RAIL_CX + s * (len / 2 - 0.05), RAIL_Y, WALL_Z + armLen / 2);
     scene.add(arm);
 
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.012), metal);
-    plate.position.set(s * (len / 2 - 0.05), RAIL_Y, WALL_Z + 0.008);
+    plate.position.set(RAIL_CX + s * (len / 2 - 0.05), RAIL_Y, WALL_Z + 0.008);
     scene.add(plate);
   }
 }
@@ -724,7 +750,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = 1.90;
+    const R = 1.45;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => x.w * x.sx;
     let x = 0;
@@ -737,7 +763,7 @@ function slotFor(it, i, n) {
     // a narrow frame shows fewer pieces at the same world pitch, which reads as a sparse rail:
     // pull the row together so the gaps stay a fifth of a piece on a phone too
     const tight = isMobile() ? 0.60 : 1;
-    return [(x - total / 2) * tight, RAIL_Y - it.h / 2 - 0.012 - (it.model ? it.h * 0.05 : 0), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.045 : 0)];
+    return [(x - total / 2) * tight + ROW_CX, RAIL_Y - it.h / 2 - 0.012 - (it.model ? it.h * 0.05 : 0), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.045 : 0)];
   }
   if (p.category === 'shoes') {
     const row = Math.floor(i / 3), col = i % 3;
@@ -825,7 +851,7 @@ function fitModels() {
     }
     // the height fit is done; now put every piece on the reel's 8.1% projected width,
     // measured through the camera rather than trusted from the model's own proportions
-    const WANT_W = 0.078;
+    const WANT_W = 0.046;
     // one exact step, not a loop of clamped ones: the projected width is linear in scale.x at
     // a fixed pose, so a single solve lands on the target. A loop of clamped passes did not
     // converge and left the row at a different size depending on how many times the fit ran.
@@ -979,6 +1005,7 @@ const cam = {
 
 function setCatCamera() {
   if (selected) return;
+  if (typeof showWallProps === 'function') showWallProps();
   const w = WALLS[activeCat];
   if (activeCat === 'store') {
     cam.tyaw = -0.72; cam.tdist = isMobile() ? 3.4 : 3.0; cam.tpivot.set(0, 1.45, 0);
@@ -993,7 +1020,7 @@ function setCatCamera() {
     let dist = hPiece / (2 * halfFov * 0.31);
     dist = Math.min(dist, 8.5);
     cam.tdist = dist;
-    cam.tpivot.set(0, RAIL_Y - dist * halfFov * 0.20, WALL_Z);
+    cam.tpivot.set(CAM_CX, RAIL_Y - dist * halfFov * 0.20 + 0.01, WALL_Z);
     fitBrand(2 * dist * halfFov * (window.innerWidth / window.innerHeight));
     const look = new URLSearchParams(location.search).get('look');
     if (look) cam.tyaw += parseFloat(look);
