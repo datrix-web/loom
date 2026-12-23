@@ -262,7 +262,7 @@ function buildRoom() {
   // stepped hard against the back wall at the corner, and that step is what read as a stray
   // bright panel at the left of the shoe and cap views
   const sideTex = dottedTexture();
-  const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0xffffff, roughness: 0.95, emissive: 0xffffff, emissiveMap: sideTex, emissiveIntensity: 0.16 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0xfff2df, roughness: 0.95, emissive: 0xfff2df, emissiveMap: sideTex, emissiveIntensity: 0.46 });
   for (const sgn of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), wallMat);
     w.position.set(sgn * ROOM.x, 1.5, 0);
@@ -275,6 +275,30 @@ function buildRoom() {
   south.rotation.y = Math.PI;
   south.receiveShadow = true;
   scene.add(south);
+
+  // the corner is a fold in the reel, not a panel edge: a soft crease sits in the seam,
+  // dark in the middle and letting go either side, so the two faces meet in a gradient
+  const creaseCanvas = document.createElement('canvas');
+  creaseCanvas.width = 128; creaseCanvas.height = 8;
+  const crx = creaseCanvas.getContext('2d');
+  const crg = crx.createLinearGradient(0, 0, 128, 0);
+  crg.addColorStop(0.00, 'rgba(66,55,40,0)');
+  crg.addColorStop(0.30, 'rgba(66,55,40,0.04)');
+  crg.addColorStop(0.50, 'rgba(60,50,36,0.10)');
+  crg.addColorStop(0.70, 'rgba(66,55,40,0.04)');
+  crg.addColorStop(1.00, 'rgba(66,55,40,0)');
+  crx.fillStyle = crg; crx.fillRect(0, 0, 128, 8);
+  const creaseTex = new THREE.CanvasTexture(creaseCanvas);
+  creaseTex.colorSpace = THREE.SRGBColorSpace;
+  for (const sgn of [-1, 1]) {
+    const crease = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.3, 7),
+      new THREE.MeshBasicMaterial({ map: creaseTex, transparent: true, depthWrite: false })
+    );
+    crease.position.set(sgn * (ROOM.x - 0.02), 1.5, WALL_Z + 0.02);
+    crease.rotation.y = -sgn * Math.PI / 4;
+    scene.add(crease);
+  }
 
   // the wall darkens slightly where it meets the floor: without this the floor and the wall
   // were the same tone and the room read as one flat surface all the way down
