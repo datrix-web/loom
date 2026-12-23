@@ -8,11 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=23">
 </head>
 <body>
 
 <div id="stage" class="stage"></div>
+<div id="floorvig" aria-hidden="true"></div>
 <div class="rail-skel" id="railskeleton" aria-hidden="true">
   <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
 </div>
@@ -23,10 +24,13 @@
   <div class="brand-sub">VIRTUAL STORE</div>
 </header>
 
-<div class="bag" id="bag">
-  <span class="bag-label">Bag</span>
-  <span class="bag-count" id="bagcount">0</span>
-</div>
+<button class="bag" id="bag" aria-label="Bag">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M6 8h12l-1 12H7L6 8z"></path>
+    <path d="M9 8V6.6a3 3 0 0 1 6 0V8"></path>
+  </svg>
+  <span class="bag-count" id="bagcount" data-empty="1">0</span>
+</button>
 
 <div class="hint" id="hint">Drag to look around &nbsp;·&nbsp; click a piece to open it</div>
 
@@ -38,6 +42,8 @@
   <button class="cat" data-cat="caps">Caps</button>
   <button class="cat" data-cat="bags">Bags</button>
   <button class="cat" data-cat="shoes">Shoes</button>
+  <span class="nav-divider" aria-hidden="true"></span>
+  <button class="info-button" id="infobtn" aria-label="About this store">i</button>
 </nav>
 
 <button class="arrow arrow-prev" id="prev" aria-label="Previous piece">
@@ -67,11 +73,17 @@
 
 <div class="toast" id="toast">Added to bag</div>
 
+<div class="about" id="about" hidden>
+  <h2>LOOM</h2>
+  <p>Virtual Store. Drag to look around the room, click a piece to open it, and add it to your bag.</p>
+  <p class="about-foot">Built by Datrix</p>
+</div>
+
 <footer class="foot">Built by <span>Datrix</span></footer>
 
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/" } }
 </script>
-<script type="module" src="js/app.js?v=22"></script>
+<script type="module" src="js/app.js?v=23"></script>
 </body>
 </html>
