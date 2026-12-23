@@ -783,9 +783,10 @@ function makeItem(p) {
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(w * 2.2, h * 1.15),
-    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.16 })
+    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.26 })
   );
-  shadow.position.set(0, -h * 0.45, -0.072);
+  shadow.position.set(0, -h * 0.62, -0.072);
+  shadow.scale.set(1.25, 1.5, 1);
   // A garment-shaped drop shadow behind the piece: the piece's own cleaned alpha, blurred,
   // pushed right and down the way the reel's left-hand light throws it, so the wall darkens
   // in the piece's own outline and the piece sits on the wall instead of floating in front.
@@ -795,7 +796,7 @@ function makeItem(p) {
       map: shadowTex || tex,
       color: shadowTex ? 0x241d14 : 0x241f19,
       transparent: true,
-      opacity: shadowTex ? 0.46 : 0.20,
+      opacity: shadowTex ? 0.56 : 0.20,
       depthWrite: false
     })
   );
@@ -1540,7 +1541,7 @@ function tick() {
 
     const hr = Math.min(1, Math.max(0, it.pz / (it.model ? 0.85 : 0.30)));
     if (it.drop) {
-      it.drop.material.opacity = 0.46 + 0.16 * hr;
+      it.drop.material.opacity = 0.56 + 0.14 * hr;
       it.soft.material.opacity = 0.22 + 0.15 * hr;
     }
     const sway = Math.sin(t * 0.7 + it.sway) * 0.006;
