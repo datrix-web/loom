@@ -23,7 +23,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.16;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -35,16 +35,16 @@ const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerH
 
 const WALL_Z = -3.2;
 const RAIL_Y = 1.62;
-const FLOOR_Y = 0.37;
+const FLOOR_Y = 0.19;
 // the reel's room is not framed dead-centre: the rail row sits left of the middle and the
 // camera looks to the right of the room's centre, so the right wall turns the corner in frame
-const ROW_CX = 0.58;
-const CAM_CX = 2.10;
-const RAIL_CX = 0.97;
+const ROW_CX = 0.03;
+const CAM_CX = 1.68;
+const RAIL_CX = 0.25;
 const RAIL_LEN = 4.5;
 const RAIL_Z = -2.78;
 const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.30);
-const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.15);
+const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.16);
 const ROOM = { x: 4.35, z: 3.5, h: 3.5 };
 
 // which wall holds which category, and the camera yaw that faces it
@@ -62,8 +62,8 @@ function dottedTexture() {
   const grad = x.createLinearGradient(0, 0, 0, 512);
   // the reference wall is a warm off-white all the way down, not a beige that darkens toward
   // the floor: the old stops read as a grey gradient behind the rail
-  grad.addColorStop(0, '#eae5da');
-  grad.addColorStop(0.35, '#ece7dc');
+  grad.addColorStop(0, '#f2e8d1');
+  grad.addColorStop(0.35, '#f6ecd8');
   grad.addColorStop(0.60, '#eee9de');
   grad.addColorStop(1, '#e9e4d9');
   x.fillStyle = grad;
@@ -124,7 +124,7 @@ function buildRoom() {
   // back wall
   const wall = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 7),
-    (() => { const t = dottedTexture(); return new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.95, metalness: 0, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.16 }); })()
+    (() => { const t = dottedTexture(); return new THREE.MeshStandardMaterial({ map: t, color: 0xfff2df, roughness: 0.95, metalness: 0, emissive: 0xfff2df, emissiveMap: t, emissiveIntensity: 0.30 }); })()
   );
   wall.position.set(0, 1.5, WALL_Z);
   wall.receiveShadow = true;
@@ -133,7 +133,7 @@ function buildRoom() {
   // the wall is graded, not flat: darker at the very top, a bright band above the rail,
   // and a soft fall-off under the garments. One overlay, so nothing bands.
   const shadeCanvas = document.createElement('canvas');
-  shadeCanvas.width = 4; shadeCanvas.height = 512;
+  shadeCanvas.width = 256; shadeCanvas.height = 512;
   const sx2 = shadeCanvas.getContext('2d');
   const sg = sx2.createLinearGradient(0, 0, 0, 512);
   sg.addColorStop(0.00, 'rgba(74,64,50,0.15)');
@@ -144,7 +144,22 @@ function buildRoom() {
   sg.addColorStop(0.72, 'rgba(104,92,74,0.02)');
   sg.addColorStop(0.88, 'rgba(88,76,60,0.16)');
   sg.addColorStop(1.00, 'rgba(78,66,52,0.20)');
-  sx2.fillStyle = sg; sx2.fillRect(0, 0, 4, 512);
+  sx2.fillStyle = sg; sx2.fillRect(0, 0, 256, 512);
+  // the reel's wall is lit from the left: a broad warm wash left of centre, falling away
+  // toward the corner
+  sx2.globalCompositeOperation = 'lighter';
+  const wash = sx2.createRadialGradient(141, 205, 10, 141, 205, 160);
+  wash.addColorStop(0, 'rgba(255,250,238,0.34)');
+  wash.addColorStop(0.55, 'rgba(255,248,234,0.14)');
+  wash.addColorStop(1, 'rgba(255,247,232,0)');
+  sx2.fillStyle = wash; sx2.fillRect(0, 0, 256, 512);
+  // and it falls away toward the corner: the reel's wall is measurably darker at the right
+  // edge than under the light
+  const fall = sx2.createLinearGradient(120, 0, 210, 0);
+  fall.addColorStop(0, 'rgba(78,66,52,0)');
+  fall.addColorStop(1, 'rgba(84,70,52,0.28)');
+  sx2.fillStyle = fall; sx2.fillRect(0, 0, 256, 512);
+  sx2.globalCompositeOperation = 'source-over';
   const shadeTex = new THREE.CanvasTexture(shadeCanvas);
   shadeTex.colorSpace = THREE.SRGBColorSpace;
   const shade = new THREE.Mesh(
@@ -169,17 +184,19 @@ function buildRoom() {
   // ceiling with a recessed light box, like the reference
   const ceil = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 16),
-    new THREE.MeshStandardMaterial({ color: '#efece6', roughness: 1 })
+    new THREE.MeshStandardMaterial({ color: '#f6f0e3', roughness: 1, emissive: '#f6f0e3', emissiveIntensity: 0.12 })
   );
   ceil.rotation.x = Math.PI / 2;
-  ceil.position.set(0, 4.35, 3);
+  // the reel shows the wall meeting the ceiling near the top of the frame: at 4.35 the
+  // junction sat above the frame and the wall ran off the top edge
+  ceil.position.set(0, 2.79, 3);
   scene.add(ceil);
 
   const lightbox = new THREE.Mesh(
     new THREE.BoxGeometry(4.6, 0.05, 0.9),
     new THREE.MeshStandardMaterial({ color: '#fffdf7', emissive: '#fff6e6', emissiveIntensity: 1.6, roughness: 1 })
   );
-  lightbox.position.set(0, 3.52, -0.6);
+  lightbox.position.set(0, 2.75, -0.6);
   scene.add(lightbox);
 
   // side walls, kept subtle
@@ -191,12 +208,8 @@ function buildRoom() {
   // bright panel at the left of the shoe and cap views
   const sideTex = dottedTexture();
   const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0xffffff, roughness: 0.95, emissive: 0xffffff, emissiveMap: sideTex, emissiveIntensity: 0.16 });
-  // the side walls run well past the camera now that the rail view looks off-centre: at 7.6
-  // they stopped short of the south wall and the bags wall showed through the gap at the
-  // right edge of the clothing view
-  const sideMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0xf6f2ea, roughness: 0.95, emissive: 0xffffff, emissiveMap: sideTex, emissiveIntensity: 0.12 });
   for (const sgn of [-1, 1]) {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(16, 7), sideMat);
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), wallMat);
     w.position.set(sgn * ROOM.x, 1.5, 0);
     w.rotation.y = -sgn * Math.PI / 2;
     w.receiveShadow = true;
@@ -246,13 +259,10 @@ function buildRoom() {
   );
   // the wordmark sits clear above the rod, the way the reference has it: its bottom edge was
   // level with the rail, so the letters ran through the hooks and the collars
-  brand.position.set(ROW_CX + 0.10, 2.06, WALL_Z + 0.012);
+  brand.position.set(ROW_CX + 0.10, 2.26, WALL_Z + 0.012);
   scene.add(brand);
   brandMesh = brand;
 
-  // each category's wall dressing lives in its own group: now that the rail view looks
-  // off-centre, the right wall runs off the edge of the frame and the shoe wall hanging on it
-  // showed as a tan sliver at the right edge. Only the wall the camera faces is visible.
   const wrap = (cat, fn) => {
     const before = new Set(scene.children);
     fn();
@@ -750,7 +760,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = 1.45;
+    const R = 1.23;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => x.w * x.sx;
     let x = 0;
@@ -851,7 +861,7 @@ function fitModels() {
     }
     // the height fit is done; now put every piece on the reel's 8.1% projected width,
     // measured through the camera rather than trusted from the model's own proportions
-    const WANT_W = 0.046;
+    const WANT_W = 0.042;
     // one exact step, not a loop of clamped ones: the projected width is linear in scale.x at
     // a fixed pose, so a single solve lands on the target. A loop of clamped passes did not
     // converge and left the row at a different size depending on how many times the fit ran.
@@ -1020,7 +1030,7 @@ function setCatCamera() {
     let dist = hPiece / (2 * halfFov * 0.31);
     dist = Math.min(dist, 8.5);
     cam.tdist = dist;
-    cam.tpivot.set(CAM_CX, RAIL_Y - dist * halfFov * 0.20 + 0.01, WALL_Z);
+    cam.tpivot.set(CAM_CX, RAIL_Y - dist * halfFov * 0.285, WALL_Z);
     fitBrand(2 * dist * halfFov * (window.innerWidth / window.innerHeight));
     const look = new URLSearchParams(location.search).get('look');
     if (look) cam.tyaw += parseFloat(look);
@@ -1479,7 +1489,7 @@ function buildLights() {
   key.shadow.radius = 2.5;
   scene.add(key);
 
-  const fill = new THREE.DirectionalLight(0xe4ecff, 0.55);
+  const fill = new THREE.DirectionalLight(0xffeedd, 0.45);
   fill.position.set(-4.5, 3, 3.5);
   scene.add(fill);
 
