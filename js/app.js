@@ -132,14 +132,46 @@ function buildRoom() {
   // painted plane in front of it. The weave keeps its own tiling; the gradient is clamped.
   const wallGrad = (() => {
     const c = document.createElement('canvas');
-    c.width = 4; c.height = 256;
+    c.width = 512; c.height = 256;
     const gx = c.getContext('2d');
     const g = gx.createLinearGradient(0, 0, 0, 256);
     g.addColorStop(0.00, '#aaa392');
     g.addColorStop(0.34, '#b0a998');
     g.addColorStop(0.72, '#e8e1d0');
     g.addColorStop(1.00, '#eae3d2');
-    gx.fillStyle = g; gx.fillRect(0, 0, 4, 256);
+    gx.fillStyle = g; gx.fillRect(0, 0, 512, 256);
+    // the reference wall is lit by one broad pool just left of the middle and falls away hard
+    // into both corners. Flat, ours read as a painted panel: the reference is 202 at the
+    // shoulders, 230 under the pool and 173 in the right corner. The profile below is the
+    // reference's own, sampled across the frame at 1280x720 and mapped back onto the plane.
+    const KNOTS = [[0, -14], [40, -14], [100, -8], [140, -3.5], [340, -3.5], [380, 4],
+      [420, 10.6], [460, 17.3], [500, 21.9], [540, 24.7], [580, 24.9], [620, 25.6],
+      [660, 25.4], [700, 24.2], [740, 24.8], [780, 22], [820, 17.3], [860, 10.7],
+      [900, 4.2], [940, -0.6], [980, -3.3], [1140, -3.3], [1180, -11.5], [1220, -25], [1280, -33]];
+    const GAIN = 1.35, U0 = 0.2887, U1 = 0.7113;
+    const deltaAt = (u) => {
+      const sx = ((u - U0) / (U1 - U0)) * 1280;
+      if (sx <= KNOTS[0][0]) return KNOTS[0][1];
+      for (let i = 1; i < KNOTS.length; i++) {
+        if (sx <= KNOTS[i][0]) {
+          const p = KNOTS[i - 1], q = KNOTS[i];
+          return p[1] + ((q[1] - p[1]) * (sx - p[0])) / (q[0] - p[0]);
+        }
+      }
+      return KNOTS[KNOTS.length - 1][1];
+    };
+    for (let x = 0; x < 512; x++) {
+      const d = deltaAt((x + 0.5) / 512) * GAIN;
+      if (d >= 0) {
+        gx.globalCompositeOperation = 'lighter';
+        gx.fillStyle = 'rgba(255,255,255,' + Math.min(1, d / 255).toFixed(4) + ')';
+      } else {
+        gx.globalCompositeOperation = 'source-over';
+        gx.fillStyle = 'rgba(0,0,0,' + Math.min(1, -d / 200).toFixed(4) + ')';
+      }
+      gx.fillRect(x, 0, 1, 256);
+    }
+    gx.globalCompositeOperation = 'source-over';
     const tx = new THREE.CanvasTexture(c);
     tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
     tx.colorSpace = THREE.SRGBColorSpace;
