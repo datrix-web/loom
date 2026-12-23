@@ -35,10 +35,10 @@ const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerH
 
 const WALL_Z = -3.2;
 const RAIL_Y = 1.62;
-const FLOOR_Y = -1.25;
+const FLOOR_Y = 0.10;
 const RAIL_Z = -2.78;
 const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.30);
-const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.40);
+const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.15);
 const ROOM = { x: 4.35, z: 3.5, h: 3.5 };
 
 // which wall holds which category, and the camera yaw that faces it
@@ -98,8 +98,8 @@ function floorTexture() {
   c.width = c.height = 512;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#e6dfd1');
-  g.addColorStop(1, '#d6cec0');
+  g.addColorStop(0, '#ddd5c6');
+  g.addColorStop(1, '#cbc3b3');
   x.fillStyle = g;
   x.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 5000; i++) {
@@ -457,7 +457,9 @@ let railMat = null;
 let brandMesh = null;
 function fitBrand(visW) {
   if (!brandMesh) return;
-  const k = (visW * 0.315) / 1.372;
+  // the reel's wordmark is about a tenth of the frame width; at 0.315 ours read three
+  // times that once the rail pulled back to the reel's zoom
+  const k = (visW * 0.105) / 1.372;
   brandMesh.scale.set(k, k, 1);
 }
 function buildRail() {
@@ -722,7 +724,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = 0.66;
+    const R = 1.90;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => x.w * x.sx;
     let x = 0;
@@ -823,7 +825,7 @@ function fitModels() {
     }
     // the height fit is done; now put every piece on the reel's 8.1% projected width,
     // measured through the camera rather than trusted from the model's own proportions
-    const WANT_W = 0.107;
+    const WANT_W = 0.078;
     // one exact step, not a loop of clamped ones: the projected width is linear in scale.x at
     // a fixed pose, so a single solve lands on the target. A loop of clamped passes did not
     // converge and left the row at a different size depending on how many times the fit ran.
