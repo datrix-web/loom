@@ -1285,7 +1285,7 @@ function fitModels() {
         x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
       }
       const frac = Math.max(0.001, (x1 - x0) / 2);
-      it.model.scale.x *= THREE.MathUtils.clamp(WANT_W / frac, 0.4, 2.5);
+      it.model.scale.x *= THREE.MathUtils.clamp(WANT_W / frac, 0.12, 2.5);
     }
     // what the piece actually covers on screen, in world units at the rail: the row is pitched
     // by this, not by the turned model's bounding box, which is nearly twice as wide and is
