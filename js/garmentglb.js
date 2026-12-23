@@ -18,7 +18,7 @@ const fabricMaps = (() => {
     for (let i = 0; i < N; i++) {
       const k = (y * N + i) * 4;
       const weave = (Math.sin(i * 1.6) * Math.sin(y * 1.6)) * 0.5 + (rnd() - 0.5) * 0.9;
-      const g = Math.round(128 + weave * 46);
+      const g = Math.round(128 + weave * 22);
       img.data[k] = img.data[k + 1] = img.data[k + 2] = g;
       img.data[k + 3] = 255;
     }
@@ -29,7 +29,7 @@ const fabricMaps = (() => {
   t.repeat.set(5, 7);
   const r = new THREE.CanvasTexture(c);
   r.wrapS = r.wrapT = THREE.RepeatWrapping;
-  r.repeat.set(11, 15);
+  r.repeat.set(3, 4);
   return { normal: t, rough: r };
 })();
 
@@ -137,12 +137,12 @@ function prepare(root) {
       o.receiveShadow = false;
       if (o.material) {
         o.material.side = THREE.FrontSide;
-        o.material.envMapIntensity = 0.6;
+        o.material.envMapIntensity = 0.15;
         // the reel's garments read deeper than ours under the same light: pull the dyed
         // colour down a step so the rail has weight instead of looking washed out
-        if (o.material.color) o.material.color.multiplyScalar(0.86);
+        if (o.material.color) o.material.color.multiplyScalar(0.92);
         o.material.roughnessMap = fabricMaps.rough;
-        o.material.roughness = 0.94;
+        o.material.roughness = 1.0;
         o.material.metalness = 0.0;
       }
     }
