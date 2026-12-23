@@ -23,7 +23,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.34;
+renderer.toneMappingExposure = 1.24;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -66,10 +66,10 @@ function dottedTexture() {
   const grad = x.createLinearGradient(0, 0, 0, 512);
   // the reference wall is a warm off-white all the way down, not a beige that darkens toward
   // the floor: the old stops read as a grey gradient behind the rail
-  grad.addColorStop(0, '#fbf0d8');
-  grad.addColorStop(0.35, '#fdf4e0');
-  grad.addColorStop(0.60, '#fbf0d6');
-  grad.addColorStop(1, '#f7ecd0');
+  grad.addColorStop(0, '#e8e1d1');
+  grad.addColorStop(0.35, '#eae3d3');
+  grad.addColorStop(0.60, '#c9c2b2');
+  grad.addColorStop(1, '#c2bbab');
   x.fillStyle = grad;
   x.fillRect(0, 0, 512, 512);
   // a soft diagonal weave, so the wall reads as fabric-backed board rather than paper
@@ -126,9 +126,26 @@ function floorTexture() {
 
 function buildRoom() {
   // back wall
+  // the wall's falloff is its own: one vertical gradient from the ceiling junction down, not a
+  // painted plane in front of it. The weave keeps its own tiling; the gradient is clamped.
+  const wallGrad = (() => {
+    const c = document.createElement('canvas');
+    c.width = 4; c.height = 256;
+    const gx = c.getContext('2d');
+    const g = gx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0.00, '#aaa392');
+    g.addColorStop(0.34, '#b0a998');
+    g.addColorStop(0.72, '#e8e1d0');
+    g.addColorStop(1.00, '#eae3d2');
+    gx.fillStyle = g; gx.fillRect(0, 0, 4, 256);
+    const tx = new THREE.CanvasTexture(c);
+    tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
+    tx.colorSpace = THREE.SRGBColorSpace;
+    return tx;
+  })();
   const wall = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 7),
-    (() => { const t = dottedTexture(); return new THREE.MeshStandardMaterial({ map: t, color: 0xfffdf6, roughness: 0.95, metalness: 0, emissive: 0xfffdf2, emissiveMap: t, emissiveIntensity: 0.95 }); })()
+    (() => { const t = dottedTexture(); return new THREE.MeshStandardMaterial({ map: t, color: 0x000000, roughness: 0.95, metalness: 0, emissive: 0xffffff, emissiveMap: wallGrad, emissiveIntensity: 1.0 }); })()
   );
   wall.position.set(0, 1.5, WALL_Z);
   wall.receiveShadow = true;
@@ -140,43 +157,38 @@ function buildRoom() {
   shadeCanvas.width = 256; shadeCanvas.height = 512;
   const sx2 = shadeCanvas.getContext('2d');
   const sg = sx2.createLinearGradient(0, 0, 0, 512);
-  sg.addColorStop(0.00, 'rgba(92,74,44,0.10)');
-  sg.addColorStop(0.18, 'rgba(112,94,62,0.05)');
-  sg.addColorStop(0.34, 'rgba(136,118,84,0.04)');
-  sg.addColorStop(0.46, 'rgba(255,250,232,0.16)');
-  sg.addColorStop(0.56, 'rgba(255,250,232,0.05)');
+  sg.addColorStop(0.00, 'rgba(74,60,36,0.34)');
+  sg.addColorStop(0.18, 'rgba(96,80,52,0.20)');
+  sg.addColorStop(0.34, 'rgba(120,102,72,0.10)');
+  sg.addColorStop(0.46, 'rgba(255,250,232,0.04)');
+  sg.addColorStop(0.56, 'rgba(255,250,232,0.0)');
   sg.addColorStop(0.72, 'rgba(120,100,66,0.02)');
   sg.addColorStop(0.88, 'rgba(104,86,56,0.16)');
   sg.addColorStop(1.00, 'rgba(92,74,48,0.20)');
   sx2.fillStyle = sg; sx2.fillRect(0, 0, 256, 512);
   // the reel's wall is lit from the left: a broad warm wash left of centre, falling away
   // toward the corner
-  sx2.globalCompositeOperation = 'lighter';
+  sx2.globalCompositeOperation = 'source-over';
   const wash = sx2.createRadialGradient(141, 205, 10, 141, 205, 160);
   wash.addColorStop(0, 'rgba(255,250,238,0.34)');
   wash.addColorStop(0.55, 'rgba(255,248,234,0.14)');
   wash.addColorStop(1, 'rgba(255,247,232,0)');
-  sx2.fillStyle = wash; sx2.fillRect(0, 0, 256, 512);
+  /* wash removed: the wall carries its own falloff */
   // and it falls away toward the corner: the reel's wall is measurably darker at the right
   // edge than under the light
   const fall = sx2.createLinearGradient(120, 0, 210, 0);
   fall.addColorStop(0, 'rgba(78,66,52,0)');
   fall.addColorStop(1, 'rgba(84,70,52,0.22)');
-  sx2.fillStyle = fall; sx2.fillRect(0, 0, 256, 512);
+  /* corner falloff carried by the wall texture */
   sx2.globalCompositeOperation = 'source-over';
   const shadeTex = new THREE.CanvasTexture(shadeCanvas);
   shadeTex.colorSpace = THREE.SRGBColorSpace;
-  const shade = new THREE.Mesh(
-    new THREE.PlaneGeometry(18, 7),
-    new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false })
-  );
-  shade.position.set(0, 1.5, WALL_Z + 0.006);
-  scene.add(shade);
+  // the wall carries its own falloff now: no painted plane in front of it
 
   // floor
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(20, 16),
-    new THREE.MeshStandardMaterial({ map: floorTexture(), color: 0xffffff, roughness: 0.9, metalness: 0 })
+    new THREE.MeshStandardMaterial({ map: floorTexture(), color: 0xe6e2da, roughness: 0.9, metalness: 0 })
   );
   floor.rotation.x = -Math.PI / 2;
   // the reference always shows the wall/floor junction under the pieces; ours sat below the
@@ -242,10 +254,10 @@ function buildRoom() {
   ceilCanvas.width = 8; ceilCanvas.height = 128;
   const cgx = ceilCanvas.getContext('2d');
   const cg = cgx.createLinearGradient(0, 0, 0, 128);
-  cg.addColorStop(0.00, '#efe6d1');
-  cg.addColorStop(0.22, '#f5ecd8');
-  cg.addColorStop(0.55, '#faf2e1');
-  cg.addColorStop(1.00, '#fdf7ea');
+  cg.addColorStop(0.00, '#e8dfcb');
+  cg.addColorStop(0.22, '#efe6d2');
+  cg.addColorStop(0.55, '#f4ecdb');
+  cg.addColorStop(1.00, '#f7f1e3');
   cgx.fillStyle = cg; cgx.fillRect(0, 0, 8, 128);
   const ceilTex = new THREE.CanvasTexture(ceilCanvas);
   ceilTex.colorSpace = THREE.SRGBColorSpace;
@@ -264,9 +276,9 @@ function buildRoom() {
   jnCanvas.width = 8; jnCanvas.height = 64;
   const jnx = jnCanvas.getContext('2d');
   const jg = jnx.createLinearGradient(0, 0, 0, 64);
-  jg.addColorStop(0.00, 'rgba(247,240,226,0)');
-  jg.addColorStop(0.55, 'rgba(247,240,226,0.55)');
-  jg.addColorStop(1.00, 'rgba(247,241,228,0.95)');
+  jg.addColorStop(0.00, 'rgba(224,218,205,0)');
+  jg.addColorStop(0.55, 'rgba(224,218,205,0.45)');
+  jg.addColorStop(1.00, 'rgba(226,220,207,0.85)');
   jnx.fillStyle = jg; jnx.fillRect(0, 0, 8, 64);
   const jnTex = new THREE.CanvasTexture(jnCanvas);
   jnTex.colorSpace = THREE.SRGBColorSpace;
@@ -284,10 +296,10 @@ function buildRoom() {
   bandCanvas.width = 8; bandCanvas.height = 128;
   const bnx = bandCanvas.getContext('2d');
   const bgr = bnx.createLinearGradient(0, 0, 0, 128);
-  bgr.addColorStop(0.00, 'rgba(250,243,229,0.95)');
-  bgr.addColorStop(0.35, 'rgba(250,243,229,0.55)');
-  bgr.addColorStop(0.70, 'rgba(250,244,231,0.18)');
-  bgr.addColorStop(1.00, 'rgba(250,244,231,0)');
+  bgr.addColorStop(0.00, 'rgba(229,226,222,0.30)');
+  bgr.addColorStop(0.35, 'rgba(226,221,211,0.18)');
+  bgr.addColorStop(0.70, 'rgba(223,217,204,0.16)');
+  bgr.addColorStop(1.00, 'rgba(223,217,204,0)');
   bnx.fillStyle = bgr; bnx.fillRect(0, 0, 8, 128);
   const bandTex = new THREE.CanvasTexture(bandCanvas);
   bandTex.colorSpace = THREE.SRGBColorSpace;
@@ -313,8 +325,10 @@ function buildRoom() {
   // stepped hard against the back wall at the corner, and that step is what read as a stray
   // bright panel at the left of the shoe and cap views
   const sideTex = dottedTexture();
+  // the weave was authored for the 18-unit back wall; on a 7.6-unit side plane the same
+  // repeat packs it into a corkboard crosshatch, so the side walls take their own repeat
   sideTex.repeat.set(3.8, 2.6);
-  const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0xfff2df, roughness: 0.95, emissive: 0xfff2df, emissiveMap: sideTex, emissiveIntensity: 0.60 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0x2a2722, roughness: 0.95, emissive: 0xffffff, emissiveMap: wallGrad, emissiveIntensity: 0.62 });
   for (const sgn of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), wallMat);
     w.position.set(sgn * ROOM.x, 1.5, 0);
@@ -832,8 +846,8 @@ function makeItem(p) {
         const a = ad[i + 3] / 255;
         if (a <= 0.02 || a >= 0.985) continue;
         // pull the sweep back out of the rim: the edge pixel was cloth over the backdrop
-        const yy = Math.floor((i / 4) / SW);
-        const t2 = yy / (SH - 1);
+        const y = Math.floor((i / 4) / SW);
+        const t2 = y / (SH - 1);
         const br = 246 - 14 * t2, bg2 = 242 - 14 * t2, bb = 230 - 16 * t2;
         bd[i] = Math.max(0, Math.min(255, (bd[i] - br * (1 - a)) / a));
         bd[i + 1] = Math.max(0, Math.min(255, (bd[i + 1] - bg2 * (1 - a)) / a));
@@ -1820,6 +1834,7 @@ function tick() {
   }
   updateHoverLabel();
   renderer.render(scene, camera);
+
   requestAnimationFrame(tick);
 }
 
@@ -1976,4 +1991,3 @@ window.__loomState = () => ({
   brand: brandMesh ? { scale: +brandMesh.scale.x.toFixed(3), visible: brandMesh.visible } : null,
   items: items.map(i => ({ id: i.data.id, op: +i.op.toFixed(2), to: i.to, vis: i.group.visible, h: +i.h.toFixed(3), model: !!i.model }))
 });
-
