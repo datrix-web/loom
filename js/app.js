@@ -2,10 +2,10 @@
 // served from cache forever: the page reloads, the module does not, and a fix that is live in
 // the repo never reaches the browser. Bump all of these together on every push.
 import * as THREE from 'three';
-import { PRODUCTS, SIZES } from './products.js?v=52';
-import { makeGarment } from './garment3d.js?v=52';
-import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=52';
-import { paintProduct, thumbOf, wallBrand } from './paint.js?v=52';
+import { PRODUCTS, SIZES } from './products.js?v=53';
+import { makeGarment } from './garment3d.js?v=53';
+import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=53';
+import { paintProduct, thumbOf, wallBrand } from './paint.js?v=53';
 
 const stage = document.getElementById('stage');
 const catsEl = document.getElementById('cats');
@@ -832,6 +832,39 @@ const foldNormalTex = (() => {
   tx.repeat.set(2, 1.6);
   return tx;
 })();
+
+// a colour-side fold map: soft dark creases down the piece, so the shading break survives
+// whatever the lights do. It multiplies the flat colour, it is not a second colour.
+const foldTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 512);
+  let seed = 19;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (let i = 0; i < 30; i++) {
+    const x = rnd() * 256;
+    const w = 5 + rnd() * 26;
+    const tilt = (rnd() - 0.5) * 60;
+    const dark = 0.06 + rnd() * 0.16;
+    const grad = g.createLinearGradient(x - w, 0, x + w, 0);
+    grad.addColorStop(0.0, 'rgba(0,0,0,0)');
+    grad.addColorStop(0.45, 'rgba(0,0,0,' + dark.toFixed(3) + ')');
+    grad.addColorStop(0.62, 'rgba(0,0,0,' + (dark * 0.55).toFixed(3) + ')');
+    grad.addColorStop(1.0, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.save(); g.translate(x, 256); g.rotate(tilt * 0.006); g.fillRect(-w, -512, w * 2, 1024); g.restore();
+  }
+  // the hem gathers: a soft dark band where the fabric bunches above the bottom edge
+  const hg = g.createLinearGradient(0, 470, 0, 512);
+  hg.addColorStop(0, 'rgba(0,0,0,0)');
+  hg.addColorStop(1, 'rgba(0,0,0,0.16)');
+  g.fillStyle = hg; g.fillRect(0, 470, 256, 42);
+  const tx = new THREE.CanvasTexture(c);
+  tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
+  tx.colorSpace = THREE.SRGBColorSpace;
+  return tx;
+})();
 const woodMat = new THREE.MeshStandardMaterial({ color: '#8a7a5e', roughness: 0.78, metalness: 0.02 });
 const wireMat = new THREE.MeshStandardMaterial({ color: '#9fa1a4', roughness: 0.3, metalness: 0.9 });
 
@@ -1307,7 +1340,7 @@ function makeItem(p) {
       if (!o.isMesh || !o.material) return;
       o.material = o.material.clone();
       if (p.tint.length === 3 && p.tint[0] > 0 && p.tint[1] > 0 && p.tint[2] > 0 && p.flat) {
-        o.material.map = null;
+        o.material.map = foldTex;
         const hex = '#' + [0, 1, 2].map((k) => Math.round(Math.min(1, Math.max(0, p.tint[k])) * 255).toString(16).padStart(2, '0')).join('');
         o.material.color.setStyle(hex);
         o.material.roughness = 0.9;
