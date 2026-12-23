@@ -35,7 +35,7 @@ const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerH
 
 const WALL_Z = -3.2;
 const RAIL_Y = 1.62;
-const FLOOR_Y = 0.02;
+const FLOOR_Y = 0.37;
 // the reel's room is not framed dead-centre: the rail row sits left of the middle and the
 // camera looks to the right of the room's centre, so the right wall turns the corner in frame
 const ROW_CX = 0.58;
