@@ -184,7 +184,7 @@ function buildRoom() {
     // 2.10 down; the dots are drawn on that pitch, not on a square texel grid.
     gx.globalCompositeOperation = 'source-over';
     const PX = 11.15, PY = 14.3;
-    gx.fillStyle = 'rgba(58,48,34,0.16)';
+    gx.fillStyle = 'rgba(58,48,34,0.26)';
     for (let row = 0; row * PY < 1024; row++) {
       const ox = (row % 2) * (PX / 2);
       for (let col = 0; col * PX + ox < 2048; col++) {
@@ -271,9 +271,9 @@ function buildRoom() {
   const wbx = wbCanvas.getContext('2d');
   const wbg = wbx.createLinearGradient(0, 0, 0, 128);
   wbg.addColorStop(0.00, 'rgba(255,250,238,0)');
-  wbg.addColorStop(0.55, 'rgba(255,250,238,0.10)');
-  wbg.addColorStop(0.85, 'rgba(255,250,240,0.24)');
-  wbg.addColorStop(1.00, 'rgba(255,251,242,0.30)');
+  wbg.addColorStop(0.55, 'rgba(255,250,238,0.16)');
+  wbg.addColorStop(0.85, 'rgba(255,250,240,0.34)');
+  wbg.addColorStop(1.00, 'rgba(255,251,242,0.42)');
   wbx.fillStyle = wbg; wbx.fillRect(0, 0, 8, 128);
   const wbTex = new THREE.CanvasTexture(wbCanvas);
   wbTex.colorSpace = THREE.SRGBColorSpace;
@@ -425,7 +425,21 @@ function buildRoom() {
   // the weave was authored for the 18-unit back wall; on a 7.6-unit side plane the same
   // repeat packs it into a corkboard crosshatch, so the side walls take their own repeat
   sideTex.repeat.set(3.8, 2.6);
-  const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0x2a2722, roughness: 0.95, emissive: 0xffffff, emissiveMap: wallGrad, emissiveIntensity: 0.54 });
+  const sideGrad = (() => {
+    const c = document.createElement('canvas');
+    c.width = 8; c.height = 256;
+    const sx = c.getContext('2d');
+    const g = sx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0.00, '#b3ab9b');
+    g.addColorStop(0.45, '#cdc5b4');
+    g.addColorStop(1.00, '#e2dbc9');
+    sx.fillStyle = g; sx.fillRect(0, 0, 8, 256);
+    const tx = new THREE.CanvasTexture(c);
+    tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
+    tx.colorSpace = THREE.SRGBColorSpace;
+    return tx;
+  })();
+  const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0x2a2722, roughness: 0.95, emissive: 0xffffff, emissiveMap: sideGrad, emissiveIntensity: 0.82 });
   for (const sgn of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), wallMat);
     w.position.set(sgn * ROOM.x, 1.5, 0);
