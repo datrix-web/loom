@@ -39,6 +39,10 @@ const FLOOR_Y = 0.19;
 // the reel's room is not framed dead-centre: the rail row sits left of the middle and the
 // camera looks to the right of the room's centre, so the right wall turns the corner in frame
 const ROW_CX = 0.03;
+// a photo piece is a flat plane, so it needs a shallower turn than a solid model to read at
+// the same width on screen: at the model's 74 degrees a flat cut-out collapses to a sliver
+const PHOTO_YAW = 1.10;
+const PHOTO_MAX_PROJ = 0.36;
 const CAM_CX = 1.68;
 const RAIL_CX = 0.25;
 const RAIL_LEN = 4.5;
@@ -556,7 +560,7 @@ function buildHanger(topLocal, hookLocal, z, barW = 0.30, s = 1) {
 }
 
 function productSize(p) {
-  if (p.category === 'clothing') return isMobile() ? 0.92 : 1.30;
+  if (p.category === 'clothing') return isMobile() ? 0.60 : 0.88;
   if (p.category === 'caps') return 0.24;
   if (p.category === 'shoes') return 0.28;
   if (p.category === 'bags') return p.row === 1 ? 0.46 : 0.30;
@@ -609,6 +613,10 @@ function makeItem(p) {
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   let h = productSize(p);
+  if (p.category === 'clothing' && !(p.glb && hasGarment(p.glb) && !new URLSearchParams(location.search).has('flat'))) {
+    const projW = h * aspect * Math.cos(PHOTO_YAW);
+    if (projW > PHOTO_MAX_PROJ) h *= PHOTO_MAX_PROJ / projW;
+  }
   const params = new URLSearchParams(location.search);
   const wantModel = p.category === 'clothing' && !!p.glb && !params.has('flat') && hasGarment(p.glb);
   const w = h * aspect;
@@ -705,7 +713,26 @@ function makeItem(p) {
     else { group.add(drop); group.add(shadow); }
   }
 
-  const hangs = ['clothing', 'shirts'].includes(p.category) && p.hanger !== false;
+  // a photographed piece already carries its own hanger in the image, so it gets no 3D one:
+  // the two together read as a hanger floating above a hanger
+  const photoPiece = p.category === 'clothing' && p.img && !model3d;
+  const hangs = ['clothing', 'shirts'].includes(p.category) && p.hanger !== false && !photoPiece;
+  let hookF = 0;
+  if (photoPiece && tex.image && tex.image.width) {
+    try {
+      const im = tex.image;
+      const cw = Math.min(im.width, 220);
+      const chh = Math.min(im.height, Math.round(220 * im.height / im.width));
+      const cc = document.createElement('canvas'); cc.width = cw; cc.height = chh;
+      const cx2 = cc.getContext('2d'); cx2.drawImage(im, 0, 0, cw, chh);
+      const dd = cx2.getImageData(0, 0, cw, chh).data;
+      outer: for (let y = 0; y < chh; y++) {
+        for (let x = 0; x < cw; x++) {
+          if (dd[(y * cw + x) * 4 + 3] > 40) { hookF = y / chh; break outer; }
+        }
+      }
+    } catch (e) { hookF = 0.02; }
+  }
   let hangerMesh = null;
   if (hangs && !model3d) {
     // the models are measured after the fit, so their hangers are built there instead
@@ -730,7 +757,7 @@ function makeItem(p) {
     drop, soft: shadow, hv: 0, tapReveal: false, model: model3d,
     h, w: model3d ? h * 0.26 : w, hangs, yawBase, sx: model3d ? 1 : sx, hanger: hangerMesh,
     collar: model3d ? model3d.userData.collar : null,
-    modelH0: h,
+    modelH0: h, hookF,
     slot: 0,
     // live transform
     px: 0, py: 0, pz: 0, sc: 1, op: 1,
@@ -768,9 +795,9 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = 1.23;
+    const R = 0.23;
     const cl = items.filter((x) => x.data.category === 'clothing');
-    const wOf = (x) => x.w * x.sx;
+    const wOf = (x) => (x.model ? x.w * x.sx : x.w * Math.cos(PHOTO_YAW));
     let x = 0;
     for (let k = 0; k < i && k < cl.length; k++) x += wOf(cl[k]) * (1 + R);
     x += wOf(it) / 2;
@@ -781,7 +808,7 @@ function slotFor(it, i, n) {
     // a narrow frame shows fewer pieces at the same world pitch, which reads as a sparse rail:
     // pull the row together so the gaps stay a fifth of a piece on a phone too
     const tight = isMobile() ? 0.60 : 1;
-    return [(x - total / 2) * tight + ROW_CX, RAIL_Y - it.h / 2 - 0.012 - (it.model ? it.h * 0.05 : 0), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.045 : 0)];
+    return [(x - total / 2) * tight + ROW_CX, RAIL_Y - it.h / 2 + (it.model ? -0.012 - it.h * 0.05 : it.h * (it.hookF || 0)), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.045 : 0)];
   }
   if (p.category === 'shoes') {
     const row = Math.floor(i / 3), col = i % 3;
@@ -849,7 +876,7 @@ function fitModels() {
     if (!it.model) continue;
     it.model.scale.setScalar(1);
     // measure the piece as the rail shows it: turned off the wall, not square to the camera
-    it.group.rotation.y = MODEL_YAW;
+    it.group.rotation.y = it.model ? MODEL_YAW : PHOTO_YAW;
     it.group.updateMatrixWorld(true);
     const anchor = new THREE.Vector3(it.tx || it.px || 0, RAIL_Y, RAIL_Z);
     const d = camera.position.distanceTo(anchor);
@@ -1033,10 +1060,10 @@ function setCatCamera() {
   if (activeCat === 'clothing') {
     // the rail runs past both edges of the frame: the distance is set so a piece reads at about
     // 31% of the frame height, not so that the whole row fits inside the width
-    const hPiece = productSize({ category: 'clothing' });
     const halfFov = Math.tan(camera.fov * Math.PI / 360);
-    let dist = hPiece / (2 * halfFov * 0.31);
-    dist = Math.min(dist, 8.5);
+    // the rail distance is fixed: it was tuned against the reel's framing, and tying it to the
+    // piece size moved the whole room whenever the pieces changed size
+    let dist = 5.76;
     cam.tdist = dist;
     cam.tpivot.set(CAM_CX, RAIL_Y - dist * halfFov * 0.285, WALL_Z);
     fitBrand(2 * dist * halfFov * (window.innerWidth / window.innerHeight));
@@ -1413,7 +1440,7 @@ function tick() {
     it.group.position.z = it.tz + w.nz * off;
     it.group.rotation.z = sway * (it.hangs ? 1 : 0.4) + 0.05 * hr;
     if (it.model) {
-      it.group.rotation.y = MODEL_YAW * (1 - hr) + Math.sin(t * 0.5 + it.sway) * 0.006;
+      it.group.rotation.y = (it.model ? MODEL_YAW : PHOTO_YAW) * (1 - hr) + Math.sin(t * 0.5 + it.sway) * 0.006;
       // the hanger turns with the piece, the way a real one does on the rod
       it.group.rotation.z = sway * 0.4 + 0.03 * hr;
       if (it.soft) {
