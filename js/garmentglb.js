@@ -135,10 +135,6 @@ function prepare(root) {
       if (o.geometry && !o.geometry.attributes.normal) o.geometry.computeVertexNormals();
       o.castShadow = false;
       o.receiveShadow = false;
-      if (o.material && new URLSearchParams(location.search).has('dims')) {
-        const ms = Array.isArray(o.material) ? o.material : [o.material];
-        console.log('MATLOG ' + JSON.stringify({ mesh: o.name, arr: Array.isArray(o.material), mats: ms.map((mt) => ({ t: mt.type, n: mt.name, r: mt.roughness, m: mt.metalness, maps: ['map', 'roughnessMap', 'normalMap', 'metalnessMap', 'emissiveMap'].filter((k) => mt[k]) })) }));
-      }
       if (o.material) {
         o.material.side = THREE.FrontSide;
         o.material.envMapIntensity = 0.15;
@@ -146,14 +142,13 @@ function prepare(root) {
         // colour down a step so the rail has weight instead of looking washed out
         if (o.material.color) o.material.color.multiplyScalar(0.92);
         o.material.roughnessMap = null;
-        if (new URLSearchParams(location.search).has('flat')) { o.material.map = null; o.material.normalMap = null; o.material.color.set('#c94a4a'); }
         o.material.roughness = 1.0;
         o.material.metalness = 0.0;
       }
     }
   });
   inner.add(root);
-  return { inner, size, collar, w: size.x, d: size.z };
+  return { inner, size, collar };
 }
 
 // Each model is fetched with a hard deadline. A request that stalls (a dropped connection, a
