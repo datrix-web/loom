@@ -445,8 +445,8 @@ function buildRoom() {
     c.width = 128; c.height = 256;
     const rx = c.getContext('2d');
     const g = rx.createLinearGradient(0, 0, 128, 0);
-    g.addColorStop(0.00, '#968f80');
-    g.addColorStop(0.14, '#b2ab9b');
+    g.addColorStop(0.00, '#a89f8e');
+    g.addColorStop(0.14, '#bdb5a4');
     g.addColorStop(0.45, '#cbc3b3');
     g.addColorStop(1.00, '#d3cbbb');
     rx.fillStyle = g; rx.fillRect(0, 0, 128, 256);
@@ -811,18 +811,18 @@ function buildHanger(topLocal, hookLocal, z, barW = 0.30, s = 1) {
   // shallow V, a thin wire, and a hook that clears the rod so it is seen against the wall.
   const g = new THREE.Group();
   for (const sgn of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.088 * s, 0.012 * s, 0.018 * s), woodMat);
-    arm.position.set(sgn * 0.037 * s, topLocal + 0.050 * s, z - 0.008 * s);
-    arm.rotation.z = sgn * 0.34;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.205 * s, 0.021 * s, 0.024 * s), woodMat);
+    arm.position.set(sgn * 0.092 * s, topLocal + 0.043 * s, z - 0.010 * s);
+    arm.rotation.z = sgn * 0.30;
     g.add(arm);
   }
-  const apex = topLocal + 0.056 * s;
+  const apex = topLocal + 0.062 * s;
   const wireLen = Math.max(0.02 * s, hookLocal - apex);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0032 * s, 0.0032 * s, wireLen, 8), wireMat);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0040 * s, 0.0040 * s, wireLen, 8), wireMat);
   stem.position.set(0, apex + wireLen / 2, z);
   g.add(stem);
 
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.028 * s, 0.0036 * s, 8, 28, Math.PI * 1.6), wireMat);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.030 * s, 0.0042 * s, 8, 28, Math.PI * 1.6), wireMat);
   hook.position.set(0, hookLocal, z);
   hook.rotation.z = -Math.PI * 0.30;
   g.add(hook);
@@ -832,10 +832,10 @@ function buildHanger(topLocal, hookLocal, z, barW = 0.30, s = 1) {
 function buildHook(topLocal, hookLocal, z, s = 1) {
   const g = new THREE.Group();
   const wireLen = Math.max(0.02 * s, hookLocal - topLocal);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0032 * s, 0.0032 * s, wireLen, 8), wireMat);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0040 * s, 0.0040 * s, wireLen, 8), wireMat);
   stem.position.set(0, topLocal + wireLen / 2, z);
   g.add(stem);
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.028 * s, 0.0036 * s, 8, 28, Math.PI * 1.6), wireMat);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.030 * s, 0.0042 * s, 8, 28, Math.PI * 1.6), wireMat);
   hook.position.set(0, hookLocal, z);
   hook.rotation.z = -Math.PI * 0.30;
   g.add(hook);
@@ -1160,7 +1160,7 @@ function makeItem(p) {
       drop.material.opacity = 0;
       // a long, soft pool of shadow behind the piece, the way the reference wall darkens under
       // the rail, rather than a tight contact smear right under the hem
-      shadow.material.opacity = 0.31;
+      shadow.material.opacity = 0.29;
       shadow.scale.set(1.30, 1.55, 1);
       shadow.position.set(0, -h * 0.62, -0.075);
       group.add(shadow);
@@ -1168,7 +1168,7 @@ function makeItem(p) {
       // and the reel's wall goes properly dark where each piece meets it
       const contact = new THREE.Mesh(
         new THREE.PlaneGeometry(w * 1.30, h * 0.30),
-        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.80 })
+        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.66 })
       );
       contact.position.set(0, -h * 0.46, -0.070);
       group.add(contact);
@@ -1275,7 +1275,13 @@ function makeItem(p) {
     model3d.traverse((o) => {
       if (!o.isMesh || !o.material) return;
       o.material = o.material.clone();
-      o.material.color.multiply(new THREE.Color(p.tint[0], p.tint[1], p.tint[2]));
+      if (p.tint.length === 3 && p.tint[0] > 0 && p.tint[1] > 0 && p.tint[2] > 0 && p.flat) {
+        o.material.map = null;
+        o.material.color.setRGB(p.tint[0], p.tint[1], p.tint[2]);
+        o.material.roughness = 0.88;
+      } else {
+        o.material.color.multiply(new THREE.Color(p.tint[0], p.tint[1], p.tint[2]));
+      }
       o.material.needsUpdate = true;
     });
   }
@@ -1475,10 +1481,10 @@ function fitHangers() {
     const cx = 0;
     const cy = c.y * sy;
     const cz = c.z * sy;
-    const barY = Math.min(cy - h * 0.09, h / 2 - h * 0.09);
+    const barY = Math.min(cy - h * 0.075, h / 2 - h * 0.075);
     // the bar is narrower than the collar opening and sits back inside it, so what shows is the
     // hook above the collar and a hint of wood in the neck, the way the reference has it
-    it.hanger = buildHanger(barY, h * 0.55 + 0.020, 0, 0.30, 1);
+    it.hanger = buildHanger(barY, h * 0.55 + 0.020, 0, 0.86, 1);
     it.hanger.position.set(cx, 0, cz - h * 0.02);
     it.group.add(it.hanger);
   }
