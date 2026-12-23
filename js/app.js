@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PRODUCTS, SIZES } from './products.js';
+import { PRODUCTS, SIZES } from './products.js?v=50';
 import { makeGarment } from './garment3d.js';
 import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=16';
 import { paintProduct, thumbOf, wallBrand } from './paint.js';
