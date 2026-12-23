@@ -140,9 +140,10 @@ function prepare(root) {
         o.material.envMapIntensity = 0.15;
         // the reel's garments read deeper than ours under the same light: pull the dyed
         // colour down a step so the rail has weight instead of looking washed out
-        if (o.material.color) o.material.color.multiplyScalar(0.92);
+        if (o.material.color) o.material.color.multiplyScalar(1.0);
         o.material.roughnessMap = null;
         o.material.roughness = 1.0;
+        if (o.material.normalMap) { o.material.normalScale = new THREE.Vector2(0.35, 0.35); }
         o.material.metalness = 0.0;
       }
     }
