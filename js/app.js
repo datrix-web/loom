@@ -66,10 +66,10 @@ function dottedTexture() {
   const grad = x.createLinearGradient(0, 0, 0, 512);
   // the reference wall is a warm off-white all the way down, not a beige that darkens toward
   // the floor: the old stops read as a grey gradient behind the rail
-  grad.addColorStop(0, '#f5ecdc');
-  grad.addColorStop(0.35, '#f8f0e2');
-  grad.addColorStop(0.60, '#f5ebd9');
-  grad.addColorStop(1, '#f1e7d3');
+  grad.addColorStop(0, '#fbf0d8');
+  grad.addColorStop(0.35, '#fdf4e0');
+  grad.addColorStop(0.60, '#fbf0d6');
+  grad.addColorStop(1, '#f7ecd0');
   x.fillStyle = grad;
   x.fillRect(0, 0, 512, 512);
   // a soft diagonal weave, so the wall reads as fabric-backed board rather than paper
@@ -686,7 +686,7 @@ function buildHanger(topLocal, hookLocal, z, barW = 0.30, s = 1) {
 }
 
 function productSize(p) {
-  if (p.category === 'clothing') return isMobile() ? 0.56 : 0.81;
+  if (p.category === 'clothing') return isMobile() ? 0.56 : 0.80;
   if (p.category === 'caps') return 0.24;
   if (p.category === 'shoes') return 0.28;
   if (p.category === 'bags') return p.row === 1 ? 0.46 : 0.30;
