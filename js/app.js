@@ -62,10 +62,10 @@ function dottedTexture() {
   const grad = x.createLinearGradient(0, 0, 0, 512);
   // the reference wall is a warm off-white all the way down, not a beige that darkens toward
   // the floor: the old stops read as a grey gradient behind the rail
-  grad.addColorStop(0, '#f2e8d1');
-  grad.addColorStop(0.35, '#f6ecd8');
-  grad.addColorStop(0.60, '#eee9de');
-  grad.addColorStop(1, '#e9e4d9');
+  grad.addColorStop(0, '#f6e7c2');
+  grad.addColorStop(0.35, '#f9ecd0');
+  grad.addColorStop(0.60, '#f2e6c8');
+  grad.addColorStop(1, '#ecdfc2');
   x.fillStyle = grad;
   x.fillRect(0, 0, 512, 512);
   // a soft diagonal weave, so the wall reads as fabric-backed board rather than paper
@@ -124,7 +124,7 @@ function buildRoom() {
   // back wall
   const wall = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 7),
-    (() => { const t = dottedTexture(); return new THREE.MeshStandardMaterial({ map: t, color: 0xfff2df, roughness: 0.95, metalness: 0, emissive: 0xfff2df, emissiveMap: t, emissiveIntensity: 0.30 }); })()
+    (() => { const t = dottedTexture(); return new THREE.MeshStandardMaterial({ map: t, color: 0xfff2df, roughness: 0.95, metalness: 0, emissive: 0xfff2df, emissiveMap: t, emissiveIntensity: 0.46 }); })()
   );
   wall.position.set(0, 1.5, WALL_Z);
   wall.receiveShadow = true;
@@ -136,14 +136,14 @@ function buildRoom() {
   shadeCanvas.width = 256; shadeCanvas.height = 512;
   const sx2 = shadeCanvas.getContext('2d');
   const sg = sx2.createLinearGradient(0, 0, 0, 512);
-  sg.addColorStop(0.00, 'rgba(74,64,50,0.15)');
-  sg.addColorStop(0.18, 'rgba(96,86,70,0.08)');
-  sg.addColorStop(0.34, 'rgba(120,110,92,0.04)');
-  sg.addColorStop(0.46, 'rgba(255,252,244,0.16)');
-  sg.addColorStop(0.56, 'rgba(255,252,244,0.05)');
-  sg.addColorStop(0.72, 'rgba(104,92,74,0.02)');
-  sg.addColorStop(0.88, 'rgba(88,76,60,0.16)');
-  sg.addColorStop(1.00, 'rgba(78,66,52,0.20)');
+  sg.addColorStop(0.00, 'rgba(92,74,44,0.15)');
+  sg.addColorStop(0.18, 'rgba(112,94,62,0.08)');
+  sg.addColorStop(0.34, 'rgba(136,118,84,0.04)');
+  sg.addColorStop(0.46, 'rgba(255,250,232,0.16)');
+  sg.addColorStop(0.56, 'rgba(255,250,232,0.05)');
+  sg.addColorStop(0.72, 'rgba(120,100,66,0.02)');
+  sg.addColorStop(0.88, 'rgba(104,86,56,0.16)');
+  sg.addColorStop(1.00, 'rgba(92,74,48,0.20)');
   sx2.fillStyle = sg; sx2.fillRect(0, 0, 256, 512);
   // the reel's wall is lit from the left: a broad warm wash left of centre, falling away
   // toward the corner
@@ -184,19 +184,19 @@ function buildRoom() {
   // ceiling with a recessed light box, like the reference
   const ceil = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 16),
-    new THREE.MeshStandardMaterial({ color: '#f6f0e3', roughness: 1, emissive: '#f6f0e3', emissiveIntensity: 0.12 })
+    new THREE.MeshStandardMaterial({ color: '#e7dfcd', roughness: 1, emissive: '#e7dfcd', emissiveIntensity: 0.06 })
   );
   ceil.rotation.x = Math.PI / 2;
   // the reel shows the wall meeting the ceiling near the top of the frame: at 4.35 the
   // junction sat above the frame and the wall ran off the top edge
-  ceil.position.set(0, 2.79, 3);
+  ceil.position.set(0, 2.88, 3);
   scene.add(ceil);
 
   const lightbox = new THREE.Mesh(
     new THREE.BoxGeometry(4.6, 0.05, 0.9),
     new THREE.MeshStandardMaterial({ color: '#fffdf7', emissive: '#fff6e6', emissiveIntensity: 1.6, roughness: 1 })
   );
-  lightbox.position.set(0, 2.75, -0.6);
+  lightbox.position.set(0, 2.84, -0.6);
   scene.add(lightbox);
 
   // side walls, kept subtle
@@ -688,10 +688,18 @@ function makeItem(p) {
       drop.material.opacity = 0;
       // a long, soft pool of shadow behind the piece, the way the reference wall darkens under
       // the rail, rather than a tight contact smear right under the hem
-      shadow.material.opacity = 0.19;
+      shadow.material.opacity = 0.26;
       shadow.scale.set(1.55, 2.05, 1);
       shadow.position.set(0, -h * 0.72, -0.075);
       group.add(shadow);
+      // a tighter, darker contact shadow right under the hem: the pool alone read as haze,
+      // and the reel's wall goes properly dark where each piece meets it
+      const contact = new THREE.Mesh(
+        new THREE.PlaneGeometry(w * 1.35, h * 0.62),
+        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.26 })
+      );
+      contact.position.set(0, -h * 0.50, -0.070);
+      group.add(contact);
       model3d.traverse((o) => { o.castShadow = false; });
     }
     else { group.add(drop); group.add(shadow); }
