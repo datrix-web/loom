@@ -687,7 +687,7 @@ function buildHanger(topLocal, hookLocal, z, barW = 0.30, s = 1) {
 }
 
 function productSize(p) {
-  if (p.category === 'clothing') return isMobile() ? 0.56 : 0.80;
+  if (p.category === 'clothing') return isMobile() ? 0.56 : 0.60;
   if (p.category === 'caps') return 0.24;
   if (p.category === 'shoes') return 0.28;
   if (p.category === 'bags') return p.row === 1 ? 0.46 : 0.30;
@@ -1379,9 +1379,9 @@ function setCatCamera() {
     const halfFov = Math.tan(camera.fov * Math.PI / 360);
     // the rail distance is fixed: it was tuned against the reel's framing, and tying it to the
     // piece size moved the whole room whenever the pieces changed size
-    let dist = 5.76;
+    let dist = 5.88;
     cam.tdist = dist;
-    cam.tpivot.set(CAM_CX, RAIL_Y - dist * halfFov * 0.285, WALL_Z);
+    cam.tpivot.set(CAM_CX, RAIL_Y - dist * halfFov * 0.198, WALL_Z);
     fitBrand(2 * dist * halfFov * (window.innerWidth / window.innerHeight));
     const look = new URLSearchParams(location.search).get('look');
     if (look) cam.tyaw += parseFloat(look);
