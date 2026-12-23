@@ -259,8 +259,8 @@ body.ready .rail-skel i{animation:none}
     rgba(255,252,244,.26) 50%, rgba(255,252,244,.24) 56%, rgba(255,252,244,.16) 63%,
     rgba(255,252,244,.05) 70%, rgba(30,24,16,.02) 76%, rgba(30,24,16,.05) 84%,
     rgba(30,24,16,.085) 91%, rgba(30,24,16,.12) 100%);
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 60px);
-          mask-image:linear-gradient(180deg,transparent 0,#000 60px);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 4px);
+          mask-image:linear-gradient(180deg,transparent 0,#000 4px);
 }
 
 /* the pill's own divider and info button: 1x21 at 12% ink, 31x33 at 14px/700 */
