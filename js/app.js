@@ -238,9 +238,9 @@ function buildRoom() {
   jwCanvas.width = 8; jwCanvas.height = 128;
   const jwx = jwCanvas.getContext('2d');
   const jwg = jwx.createLinearGradient(0, 0, 0, 128);
-  jwg.addColorStop(0.00, 'rgba(255,251,242,0.34)');
-  jwg.addColorStop(0.35, 'rgba(255,250,240,0.20)');
-  jwg.addColorStop(0.70, 'rgba(255,250,240,0.07)');
+  jwg.addColorStop(0.00, 'rgba(255,251,242,0.62)');
+  jwg.addColorStop(0.35, 'rgba(255,250,240,0.40)');
+  jwg.addColorStop(0.70, 'rgba(255,250,240,0.16)');
   jwg.addColorStop(1.00, 'rgba(255,250,240,0)');
   jwx.fillStyle = jwg; jwx.fillRect(0, 0, 8, 128);
   // the wall itself brightens toward its foot in the reference: 202 at the shoulders,
@@ -266,11 +266,11 @@ function buildRoom() {
   const jwTex = new THREE.CanvasTexture(jwCanvas);
   jwTex.colorSpace = THREE.SRGBColorSpace;
   const jw = new THREE.Mesh(
-    new THREE.PlaneGeometry(20, 1.35),
+    new THREE.PlaneGeometry(20, 1.85),
     new THREE.MeshBasicMaterial({ map: jwTex, transparent: true, depthWrite: false })
   );
   jw.rotation.x = -Math.PI / 2;
-  jw.position.set(0, FLOOR_Y + 0.005, WALL_Z + 0.675);
+  jw.position.set(0, FLOOR_Y + 0.005, WALL_Z + 0.925);
   scene.add(jw);
 
   // daylight falls through the shopfront and pools on the floor under the rail: one soft
@@ -1382,7 +1382,7 @@ function fitModels() {
     // the reel's pieces are turned on the rail, so each reads narrower than its box: ours
     // touched shoulder to shoulder where the reference leaves 4-22px of wall and hook between
     // them. The row keeps its measured span; only the garment in each slot narrows.
-    it.model.scale.x *= 0.68;
+    it.model.scale.x *= 0.62;
     it.baseSX = it.model.scale.x;
   }
 
