@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PRODUCTS, SIZES } from './products.js';
 import { makeGarment } from './garment3d.js';
-import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=15';
+import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=16';
 import { paintProduct, thumbOf, wallBrand } from './paint.js';
 
 const stage = document.getElementById('stage');
@@ -256,10 +256,10 @@ function buildRoom() {
   ceilCanvas.width = 8; ceilCanvas.height = 128;
   const cgx = ceilCanvas.getContext('2d');
   const cg = cgx.createLinearGradient(0, 0, 0, 128);
-  cg.addColorStop(0.00, '#e5d8be');
-  cg.addColorStop(0.22, '#ecdfc5');
-  cg.addColorStop(0.55, '#f1e5ce');
-  cg.addColorStop(1.00, '#f4ead6');
+  cg.addColorStop(0.00, '#e3d6ba');
+  cg.addColorStop(0.22, '#eadbc1');
+  cg.addColorStop(0.55, '#eee2c9');
+  cg.addColorStop(1.00, '#f1e7d1');
   cgx.fillStyle = cg; cgx.fillRect(0, 0, 8, 128);
   const ceilTex = new THREE.CanvasTexture(ceilCanvas);
   ceilTex.colorSpace = THREE.SRGBColorSpace;
@@ -330,7 +330,7 @@ function buildRoom() {
   // the weave was authored for the 18-unit back wall; on a 7.6-unit side plane the same
   // repeat packs it into a corkboard crosshatch, so the side walls take their own repeat
   sideTex.repeat.set(3.8, 2.6);
-  const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0x2a2722, roughness: 0.95, emissive: 0xffffff, emissiveMap: wallGrad, emissiveIntensity: 0.62 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0x2a2722, roughness: 0.95, emissive: 0xffffff, emissiveMap: wallGrad, emissiveIntensity: 0.54 });
   for (const sgn of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), wallMat);
     w.position.set(sgn * ROOM.x, 1.5, 0);
