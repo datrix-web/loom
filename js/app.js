@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PRODUCTS, SIZES } from './products.js';
 import { makeGarment } from './garment3d.js';
-import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js';
+import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=9';
 import { paintProduct, thumbOf, wallBrand } from './paint.js';
 
 const stage = document.getElementById('stage');
