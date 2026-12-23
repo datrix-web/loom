@@ -10,6 +10,13 @@ const panelEl = document.getElementById('panel');
 const hoverEl = document.getElementById('hoverlabel');
 const toastEl = document.getElementById('toast');
 const bagCountEl = document.getElementById('bagcount');
+const bagBtnEl = document.getElementById('bag');
+const infoBtnEl = document.getElementById('infobtn');
+const aboutEl = document.getElementById('about');
+if (infoBtnEl && aboutEl) {
+  infoBtnEl.addEventListener('click', (e) => { e.stopPropagation(); aboutEl.hidden = !aboutEl.hidden; });
+  aboutEl.addEventListener('click', () => { aboutEl.hidden = true; });
+}
 
 const isMobile = () => window.innerWidth <= 820;
 const INSTANT = new URLSearchParams(location.search).has('instant');
@@ -1246,7 +1253,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = -0.420;
+    const R = -0.385;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => (x.model ? x.w * x.sx : x.w * x.sx * Math.cos(PHOTO_YAW));
     let x = 0;
@@ -1794,6 +1801,7 @@ el.add.addEventListener('click', () => {
   }
   const n = (parseInt(bagCountEl.textContent, 10) || 0) + 1;
   bagCountEl.textContent = n;
+  bagCountEl.dataset.empty = '0';
   bagCountEl.classList.add('pop');
   setTimeout(() => bagCountEl.classList.remove('pop'), 320);
   el.add.textContent = 'Added to bag';
