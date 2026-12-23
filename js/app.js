@@ -271,9 +271,9 @@ function buildRoom() {
   const wbx = wbCanvas.getContext('2d');
   const wbg = wbx.createLinearGradient(0, 0, 0, 128);
   wbg.addColorStop(0.00, 'rgba(255,250,238,0)');
-  wbg.addColorStop(0.55, 'rgba(255,250,238,0.16)');
-  wbg.addColorStop(0.85, 'rgba(255,250,240,0.34)');
-  wbg.addColorStop(1.00, 'rgba(255,251,242,0.42)');
+  wbg.addColorStop(0.55, 'rgba(255,250,238,0.22)');
+  wbg.addColorStop(0.85, 'rgba(255,250,240,0.44)');
+  wbg.addColorStop(1.00, 'rgba(255,251,242,0.55)');
   wbx.fillStyle = wbg; wbx.fillRect(0, 0, 8, 128);
   const wbTex = new THREE.CanvasTexture(wbCanvas);
   wbTex.colorSpace = THREE.SRGBColorSpace;
@@ -441,8 +441,8 @@ function buildRoom() {
   })();
   const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0x2a2722, roughness: 0.95, emissive: 0xffffff, emissiveMap: sideGrad, emissiveIntensity: 0.82 });
   const wallMatRight = wallMat.clone();
-  wallMatRight.emissiveIntensity = 0.71;
-  wallMat.emissiveIntensity = 0.76;
+  wallMatRight.emissiveIntensity = 0.585;
+  wallMat.emissiveIntensity = 0.70;
   for (const sgn of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), sgn < 0 ? wallMat : wallMatRight);
     w.position.set(sgn * ROOM.x, 1.5, 0);
