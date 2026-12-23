@@ -2,10 +2,10 @@
 // served from cache forever: the page reloads, the module does not, and a fix that is live in
 // the repo never reaches the browser. Bump all of these together on every push.
 import * as THREE from 'three';
-import { PRODUCTS, SIZES } from './products.js?v=53';
-import { makeGarment } from './garment3d.js?v=53';
-import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=53';
-import { paintProduct, thumbOf, wallBrand } from './paint.js?v=53';
+import { PRODUCTS, SIZES } from './products.js?v=54';
+import { makeGarment } from './garment3d.js?v=54';
+import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=54';
+import { paintProduct, thumbOf, wallBrand } from './paint.js?v=54';
 
 const stage = document.getElementById('stage');
 const catsEl = document.getElementById('cats');
