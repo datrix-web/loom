@@ -57,7 +57,7 @@ const RAIL_CX = 0.25;
 const RAIL_LEN = 4.5;
 const RAIL_Z = -2.78;
 const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.30);
-const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.175);
+const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.1685);
 const ROOM = { x: 3.34, z: 3.5, h: 3.5 };
 
 // which wall holds which category, and the camera yaw that faces it
@@ -440,7 +440,22 @@ function buildRoom() {
     return tx;
   })();
   const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0x2a2722, roughness: 0.95, emissive: 0xffffff, emissiveMap: sideGrad, emissiveIntensity: 0.82 });
+  const rightGrad = (() => {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 256;
+    const rx = c.getContext('2d');
+    const g = rx.createLinearGradient(0, 0, 128, 0);
+    g.addColorStop(0.00, '#cdc5b4');
+    g.addColorStop(0.55, '#c4bcac');
+    g.addColorStop(1.00, '#a9a292');
+    rx.fillStyle = g; rx.fillRect(0, 0, 128, 256);
+    const tx = new THREE.CanvasTexture(c);
+    tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
+    tx.colorSpace = THREE.SRGBColorSpace;
+    return tx;
+  })();
   const wallMatRight = wallMat.clone();
+  wallMatRight.emissiveMap = rightGrad;
   wallMatRight.emissiveIntensity = 0.585;
   wallMat.emissiveIntensity = 0.70;
   for (const sgn of [-1, 1]) {
@@ -1144,23 +1159,23 @@ function makeItem(p) {
       drop.material.opacity = 0;
       // a long, soft pool of shadow behind the piece, the way the reference wall darkens under
       // the rail, rather than a tight contact smear right under the hem
-      shadow.material.opacity = 0.40;
-      shadow.scale.set(1.55, 2.05, 1);
-      shadow.position.set(0, -h * 0.72, -0.075);
+      shadow.material.opacity = 0.28;
+      shadow.scale.set(1.30, 1.55, 1);
+      shadow.position.set(0, -h * 0.62, -0.075);
       group.add(shadow);
       // a tighter, darker contact shadow right under the hem: the pool alone read as haze,
       // and the reel's wall goes properly dark where each piece meets it
       const contact = new THREE.Mesh(
-        new THREE.PlaneGeometry(w * 1.35, h * 0.62),
-        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.40 })
+        new THREE.PlaneGeometry(w * 1.30, h * 0.40),
+        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.62 })
       );
-      contact.position.set(0, -h * 0.50, -0.070);
+      contact.position.set(0, -h * 0.46, -0.070);
       group.add(contact);
       const sideShade = new THREE.Mesh(
         new THREE.PlaneGeometry(w * 1.05, h * 1.10),
-        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.30 })
+        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.44 })
       );
-      sideShade.position.set(w * 0.62, -h * 0.16, -0.068);
+      sideShade.position.set(w * 0.55, -h * 0.14, -0.068);
       group.add(sideShade);
       model3d.traverse((o) => { o.castShadow = false; });
     }
@@ -1299,7 +1314,7 @@ function slotFor(it, i, n) {
     // the pieces are narrower than they were when this was tuned, so 0.60 piled them on
     // top of each other on a phone; 0.92 keeps the desktop gaps at any width
     const tight = isMobile() ? 0.92 : 1;
-    return [(x - total / 2) * tight + ROW_CX, RAIL_Y - it.h / 2 + (it.model ? -0.012 - it.h * 0.05 : -0.108), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.02 : 0)];
+    return [(x - total / 2) * tight + ROW_CX, RAIL_Y - it.h / 2 - 0.055 + (it.model ? -0.012 - it.h * 0.05 : -0.108), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.02 : 0)];
   }
   if (p.category === 'shoes') {
     const row = Math.floor(i / 3), col = i % 3;
