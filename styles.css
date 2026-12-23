@@ -252,13 +252,17 @@ body.ready .rail-skel i{animation:none}
    floor only, faded in at its top edge so the junction shows no seam. */
 #floorvig{
   position:fixed;left:0;right:0;bottom:0;top:73.5%;pointer-events:none;z-index:4;
-  background:linear-gradient(90deg,
-    rgba(30,24,16,.10) 0%, rgba(30,24,16,.095) 4%, rgba(30,24,16,.075) 10%,
-    rgba(30,24,16,.05) 16%, rgba(30,24,16,.02) 24%,
-    rgba(255,252,244,.05) 30%, rgba(255,252,244,.16) 37%, rgba(255,252,244,.24) 44%,
-    rgba(255,252,244,.26) 50%, rgba(255,252,244,.24) 56%, rgba(255,252,244,.16) 63%,
-    rgba(255,252,244,.05) 70%, rgba(30,24,16,.02) 76%, rgba(30,24,16,.05) 84%,
-    rgba(30,24,16,.085) 91%, rgba(30,24,16,.12) 100%);
+  /* the reference's floor darkens as it comes toward the camera, ours ran flat */
+  background-image:
+    linear-gradient(180deg, rgba(30,24,16,0) 0%, rgba(30,24,16,.03) 30%,
+      rgba(30,24,16,.08) 57%, rgba(30,24,16,.13) 100%),
+    linear-gradient(90deg,
+      rgba(30,24,16,.10) 0%, rgba(30,24,16,.095) 4%, rgba(30,24,16,.075) 10%,
+      rgba(30,24,16,.05) 16%, rgba(30,24,16,.02) 24%,
+      rgba(255,252,244,.05) 30%, rgba(255,252,244,.16) 37%, rgba(255,252,244,.24) 44%,
+      rgba(255,252,244,.26) 50%, rgba(255,252,244,.24) 56%, rgba(255,252,244,.16) 63%,
+      rgba(255,252,244,.05) 70%, rgba(30,24,16,.02) 76%, rgba(30,24,16,.05) 84%,
+      rgba(30,24,16,.085) 91%, rgba(30,24,16,.12) 100%);
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 4px);
           mask-image:linear-gradient(180deg,transparent 0,#000 4px);
 }
