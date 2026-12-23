@@ -43,7 +43,9 @@ const ROW_CX = 0.03;
 // the same width on screen: at the model's 74 degrees a flat cut-out collapses to a sliver
 const PHOTO_YAW = 0.20;
 const PHOTO_MAX_PROJ = 0.62;
-const CAM_CX = 1.68;
+// the rail sits on the room's centre line, as the reference's does: the camera pivot was 1.68
+// world units right of it, which pushed the whole row a third of a frame to the left
+const CAM_CX = 0.0;
 const RAIL_CX = 0.25;
 const RAIL_LEN = 4.5;
 const RAIL_Z = -2.78;
@@ -675,27 +677,43 @@ function buildRail() {
 
 const items = [];
 const pickables = [];
-const woodMat = new THREE.MeshStandardMaterial({ color: '#c19a6b', roughness: 0.62, metalness: 0.05 });
-const hookMat = new THREE.MeshStandardMaterial({ color: '#5f5f63', roughness: 0.28, metalness: 0.95 });
+const woodMat = new THREE.MeshStandardMaterial({ color: '#d7c09a', roughness: 0.7, metalness: 0.02 });
+const wireMat = new THREE.MeshStandardMaterial({ color: '#9fa1a4', roughness: 0.3, metalness: 0.9 });
 
 function buildHanger(topLocal, hookLocal, z, barW = 0.30, s = 1) {
   // every dimension is a fraction of the garment's own height, so a hanger built for a
-  // fitted model reads the same as one built for a flat cut-out
+  // fitted model reads the same as one built for a flat cut-out.
+  // The reference hanger reads as three things above the collar: two pale wooden shoulders in a
+  // shallow V, a thin wire, and a hook that clears the rod so it is seen against the wall.
   const g = new THREE.Group();
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(barW, 0.024 * s, 0.026 * s), woodMat);
-  bar.position.set(0, topLocal, z - 0.012 * s);
-  bar.castShadow = false;
-  g.add(bar);
-  // no separate shoulder blocks: at the rail's scale they read as two tan chips poking out of
-  // the collar, and the bar plus the wire already say hanger
-
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0042 * s, 0.0042 * s, Math.max(0.02 * s, hookLocal - topLocal - 0.02 * s), 8), hookMat);
-  stem.position.set(0, (topLocal + hookLocal) / 2, z);
+  for (const sgn of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.088 * s, 0.012 * s, 0.018 * s), woodMat);
+    arm.position.set(sgn * 0.037 * s, topLocal + 0.050 * s, z - 0.008 * s);
+    arm.rotation.z = sgn * 0.34;
+    g.add(arm);
+  }
+  const apex = topLocal + 0.056 * s;
+  const wireLen = Math.max(0.02 * s, hookLocal - apex);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0032 * s, 0.0032 * s, wireLen, 8), wireMat);
+  stem.position.set(0, apex + wireLen / 2, z);
   g.add(stem);
 
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.034 * s, 0.005 * s, 8, 24, Math.PI * 1.5), hookMat);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.028 * s, 0.0036 * s, 8, 28, Math.PI * 1.6), wireMat);
   hook.position.set(0, hookLocal, z);
-  hook.rotation.z = -Math.PI * 0.18;
+  hook.rotation.z = -Math.PI * 0.30;
+  g.add(hook);
+  return g;
+}
+
+function buildHook(topLocal, hookLocal, z, s = 1) {
+  const g = new THREE.Group();
+  const wireLen = Math.max(0.02 * s, hookLocal - topLocal);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0032 * s, 0.0032 * s, wireLen, 8), wireMat);
+  stem.position.set(0, topLocal + wireLen / 2, z);
+  g.add(stem);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.028 * s, 0.0036 * s, 8, 28, Math.PI * 1.6), wireMat);
+  hook.position.set(0, hookLocal, z);
+  hook.rotation.z = -Math.PI * 0.30;
   g.add(hook);
   return g;
 }
@@ -768,6 +786,19 @@ function cleanCutout(tex) {
       }
     }
     d[i + 3] = Math.round(a2 * 255);
+  }
+  // the reference's garments read deeper and more saturated than the photographs do as
+  // delivered: pull each cut-out's chroma up around its own luminance and add a little contrast
+  // so the cloth keeps its value range at page size
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    const l = 0.299 * r + 0.587 * g + 0.114 * b;
+    const l2 = (l - 128) * 1.07 + 128;
+    const sat = 1.42;
+    d[i]     = Math.max(0, Math.min(255, l2 + (r - l) * sat));
+    d[i + 1] = Math.max(0, Math.min(255, l2 + (g - l) * sat));
+    d[i + 2] = Math.max(0, Math.min(255, l2 + (b - l) * sat));
   }
   cx.putImageData(id, 0, 0);
   const clean = new THREE.CanvasTexture(c);
@@ -929,10 +960,12 @@ function makeItem(p) {
     normalScale: new THREE.Vector2(0.55, 0.55),
     roughness: 1,
     metalness: 0,
-    color: 0xe2d9c9
+    color: 0xffffff
   });
 
   let mesh = new THREE.Mesh(geo, mat);
+  // the piece sits off the hook, not centred on it: the shoulder takes the weight on one side
+  if (p.category === 'clothing') mesh.position.x = w * 0.055;
   const USE_GM = wantModel;
   let model3d = null;
   if (USE_GM && p.glb) {
@@ -974,7 +1007,7 @@ function makeItem(p) {
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(w * 2.2, h * 1.15),
-    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.26 })
+    new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.40 })
   );
   shadow.position.set(0, -h * 0.62, -0.072);
   shadow.scale.set(1.25, 1.5, 1);
@@ -982,16 +1015,16 @@ function makeItem(p) {
   // pushed right and down the way the reel's left-hand light throws it, so the wall darkens
   // in the piece's own outline and the piece sits on the wall instead of floating in front.
   const drop = new THREE.Mesh(
-    new THREE.PlaneGeometry(w * 1.08, h * 1.05),
+    new THREE.PlaneGeometry(w * 1.16, h * 1.06),
     new THREE.MeshBasicMaterial({
       map: shadowTex || tex,
       color: shadowTex ? 0x241d14 : 0x241f19,
       transparent: true,
-      opacity: shadowTex ? 0.56 : 0.20,
+      opacity: shadowTex ? 0.82 : 0.20,
       depthWrite: false
     })
   );
-  drop.position.set(w * 0.09, -h * 0.17, -0.045);
+  drop.position.set(w * 0.10, -h * 0.15, -0.045);
   drop.renderOrder = -1;
   // the drop copy is a garment trick: on the shelf walls it lands in front of the piece and
   // shows the cut-out as a ghost, so only the clothing wall gets it
@@ -1003,7 +1036,7 @@ function makeItem(p) {
       drop.material.opacity = 0;
       // a long, soft pool of shadow behind the piece, the way the reference wall darkens under
       // the rail, rather than a tight contact smear right under the hem
-      shadow.material.opacity = 0.26;
+      shadow.material.opacity = 0.40;
       shadow.scale.set(1.55, 2.05, 1);
       shadow.position.set(0, -h * 0.72, -0.075);
       group.add(shadow);
@@ -1011,7 +1044,7 @@ function makeItem(p) {
       // and the reel's wall goes properly dark where each piece meets it
       const contact = new THREE.Mesh(
         new THREE.PlaneGeometry(w * 1.35, h * 0.62),
-        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.26 })
+        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.40 })
       );
       contact.position.set(0, -h * 0.50, -0.070);
       group.add(contact);
@@ -1041,15 +1074,27 @@ function makeItem(p) {
     } catch (e) { hookF = 0.02; }
   }
   let hangerMesh = null;
+  if (p.category === 'clothing' && !hangs && !model3d) {
+    // the photograph already carries the hanger; the run from its top up over the rod does not
+    hangerMesh = buildHanger(h / 2 - 0.100, h / 2 + 0.148, 0.012);
+    group.add(hangerMesh);
+  }
   if (hangs && !model3d) {
     // the models are measured after the fit, so their hangers are built there instead
-    hangerMesh = buildHanger(h / 2 - h * 0.132, h / 2 + 0.02, 0.012);
+    hangerMesh = buildHanger(h / 2, h / 2 + 0.178, 0.012);
     group.add(hangerMesh);
   }
 
   // A 15% horizontal squeeze on the cut-out itself: enough to let more pieces share the rail,
   // not enough to distort the garment. No yaw - the pieces stay square to the camera.
   let yawBase = 0;
+  // the reference hangs each piece turned on the hanger: you see it at an angle, the near
+  // shoulder toward the camera, not laid flat and facing you. Alternating sides keeps the row
+  // from reading as one repeated stamp.
+  if (p.category === 'clothing') {
+    const n = parseInt(String(p.id).replace(/\D/g, ''), 10) || 0;
+    yawBase = (n % 2 ? 1 : -1) * 0.40;
+  }
   let sx = 1;
   if (p.category === 'clothing') {
     // every piece is normalised to the same on-screen width, so ten of them sit shoulder to
@@ -1138,7 +1183,7 @@ function slotFor(it, i, n) {
     // a narrow frame shows fewer pieces at the same world pitch, which reads as a sparse rail:
     // pull the row together so the gaps stay a fifth of a piece on a phone too
     const tight = isMobile() ? 0.60 : 1;
-    return [(x - total / 2) * tight + ROW_CX, RAIL_Y - it.h / 2 + (it.model ? -0.012 - it.h * 0.05 : it.h * (it.hookF || 0)), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.02 : 0)];
+    return [(x - total / 2) * tight + ROW_CX, RAIL_Y - it.h / 2 + (it.model ? -0.012 - it.h * 0.05 : -0.108), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.02 : 0)];
   }
   if (p.category === 'shoes') {
     const row = Math.floor(i / 3), col = i % 3;
@@ -1226,7 +1271,7 @@ function fitModels() {
     }
     // the height fit is done; now put every piece on the reel's 8.1% projected width,
     // measured through the camera rather than trusted from the model's own proportions
-    const WANT_W = 0.042;
+    const WANT_W = 0.055;
     // one exact step, not a loop of clamped ones: the projected width is linear in scale.x at
     // a fixed pose, so a single solve lands on the target. A loop of clamped passes did not
     // converge and left the row at a different size depending on how many times the fit ran.
@@ -1285,7 +1330,7 @@ function fitHangers() {
     const barY = Math.min(cy - h * 0.09, h / 2 - h * 0.09);
     // the bar is narrower than the collar opening and sits back inside it, so what shows is the
     // hook above the collar and a hint of wood in the neck, the way the reference has it
-    it.hanger = buildHanger(barY, h * 0.55 + 0.012, 0, h * 0.075, h);
+    it.hanger = buildHanger(barY, h * 0.55 + 0.020, 0, 0.30, 1);
     it.hanger.position.set(cx, 0, cz - h * 0.02);
     it.group.add(it.hanger);
   }
@@ -1348,6 +1393,16 @@ function layout(animate = true) {
         it.rotY = (WALLS[c] || WALLS.clothing).yaw + Math.PI + (it.yawBase || 0);
         it.ts = 1; it.to = 1;
       });
+    }
+    // the rail is centred on the frame, whatever the pitch bookkeeping worked out to: the
+    // reference's row sits on the room's centre line, and a row that leans left reads as a
+    // mistake before anything else about it is seen
+    {
+      const cl = byCat.clothing || [];
+      if (cl.length) {
+        const mid = cl.reduce((a, it) => a + it.tx, 0) / cl.length;
+        for (const it of cl) it.tx += ROW_CX - mid;
+      }
     }
     return;
   }
