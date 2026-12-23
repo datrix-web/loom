@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PRODUCTS, SIZES } from './products.js';
 import { makeGarment } from './garment3d.js';
-import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=9';
+import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=10';
 import { paintProduct, thumbOf, wallBrand } from './paint.js';
 
 const stage = document.getElementById('stage');
@@ -1170,7 +1170,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = -0.500;
+    const R = -0.420;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => (x.model ? x.w * x.sx : x.w * x.sx * Math.cos(PHOTO_YAW));
     let x = 0;
