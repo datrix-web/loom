@@ -148,7 +148,7 @@ function buildRoom() {
       [420, 10.6], [460, 17.3], [500, 21.9], [540, 24.7], [580, 24.9], [620, 25.6],
       [660, 25.4], [700, 24.2], [740, 24.8], [780, 22], [820, 17.3], [860, 10.7],
       [900, 4.2], [940, -0.6], [980, -3.3], [1140, -3.3], [1180, -11.5], [1220, -25], [1280, -33]];
-    const GAIN = 1.35, U0 = 0.2887, U1 = 0.7113;
+    const GP = 2.10, GN = 1.45, U0 = 0.2887, U1 = 0.7113;
     const deltaAt = (u) => {
       const sx = ((u - U0) / (U1 - U0)) * 1280;
       if (sx <= KNOTS[0][0]) return KNOTS[0][1];
@@ -161,7 +161,8 @@ function buildRoom() {
       return KNOTS[KNOTS.length - 1][1];
     };
     for (let x = 0; x < 512; x++) {
-      const d = deltaAt((x + 0.5) / 512) * GAIN;
+      const raw = deltaAt((x + 0.5) / 512);
+      const d = raw * (raw >= 0 ? GP : GN);
       if (d >= 0) {
         gx.globalCompositeOperation = 'lighter';
         gx.fillStyle = 'rgba(255,255,255,' + Math.min(1, d / 255).toFixed(4) + ')';
