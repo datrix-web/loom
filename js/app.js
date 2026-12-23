@@ -1307,6 +1307,9 @@ function fitModels() {
   }
 
   fitHangers();
+  if (new URLSearchParams(location.search).has('dims')) {
+    window.__loom = { items: items.map((it) => ({ id: it.data.id, model: !!it.model, w: +it.w.toFixed(3), pw: +(it.pw || 0).toFixed(3), tx: +it.tx.toFixed(3), h: +it.h.toFixed(3) })), aspect: camera.aspect, fov: camera.fov };
+  }
 }
 
 // a wooden hanger built to the fitted garment: bar across the shoulders, stem and wire hook
