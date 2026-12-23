@@ -58,7 +58,7 @@ const RAIL_LEN = 4.5;
 const RAIL_Z = -2.78;
 const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.30);
 const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.175);
-const ROOM = { x: 4.35, z: 3.5, h: 3.5 };
+const ROOM = { x: 3.34, z: 3.5, h: 3.5 };
 
 // which wall holds which category, and the camera yaw that faces it
 const WALLS = {
@@ -139,14 +139,14 @@ function buildRoom() {
   // painted plane in front of it. The weave keeps its own tiling; the gradient is clamped.
   const wallGrad = (() => {
     const c = document.createElement('canvas');
-    c.width = 512; c.height = 256;
+    c.width = 2048; c.height = 1024;
     const gx = c.getContext('2d');
-    const g = gx.createLinearGradient(0, 0, 0, 256);
+    const g = gx.createLinearGradient(0, 0, 0, 1024);
     g.addColorStop(0.00, '#aaa392');
     g.addColorStop(0.34, '#b0a998');
     g.addColorStop(0.72, '#e8e1d0');
     g.addColorStop(1.00, '#eae3d2');
-    gx.fillStyle = g; gx.fillRect(0, 0, 512, 256);
+    gx.fillStyle = g; gx.fillRect(0, 0, 2048, 1024);
     // the reference wall is lit by one broad pool just left of the middle and falls away hard
     // into both corners. Flat, ours read as a painted panel: the reference is 202 at the
     // shoulders, 230 under the pool and 173 in the right corner. The profile below is the
@@ -167,8 +167,8 @@ function buildRoom() {
       }
       return KNOTS[KNOTS.length - 1][1];
     };
-    for (let x = 0; x < 512; x++) {
-      const raw = deltaAt((x + 0.5) / 512);
+    for (let x = 0; x < 2048; x++) {
+      const raw = deltaAt((x + 0.5) / 2048);
       const d = raw * (raw >= 0 ? GP : GN);
       if (d >= 0) {
         gx.globalCompositeOperation = 'lighter';
@@ -177,7 +177,21 @@ function buildRoom() {
         gx.globalCompositeOperation = 'source-over';
         gx.fillStyle = 'rgba(0,0,0,' + Math.min(1, -d / 200).toFixed(4) + ')';
       }
-      gx.fillRect(x, 0, 1, 256);
+      gx.fillRect(x, 0, 1, 1024);
+    }
+    // the wall's own weave: a square grid of small dark dots on a 16.5px pitch at 1280x720.
+    // The plane is 18 units wide and 7 tall, so one screen pixel is 1.48 texels across and
+    // 2.10 down; the dots are drawn on that pitch, not on a square texel grid.
+    gx.globalCompositeOperation = 'source-over';
+    const PX = 11.15, PY = 14.3;
+    gx.fillStyle = 'rgba(58,48,34,0.16)';
+    for (let row = 0; row * PY < 1024; row++) {
+      const ox = (row % 2) * (PX / 2);
+      for (let col = 0; col * PX + ox < 2048; col++) {
+        gx.beginPath();
+        gx.arc(col * PX + ox, row * PY, 0.9, 0, Math.PI * 2);
+        gx.fill();
+      }
     }
     gx.globalCompositeOperation = 'source-over';
     const tx = new THREE.CanvasTexture(c);
@@ -351,7 +365,7 @@ function buildRoom() {
   ceil.rotation.x = Math.PI / 2;
   // the reel shows the wall meeting the ceiling near the top of the frame: at 4.35 the
   // junction sat above the frame and the wall ran off the top edge
-  ceil.position.set(0, 2.88, 3);
+  ceil.position.set(0, 3.05, 3);
   scene.add(ceil);
 
   // and a soft blend across the junction itself, so the ceiling does not start on a line
