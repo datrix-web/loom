@@ -445,10 +445,10 @@ function buildRoom() {
     c.width = 128; c.height = 256;
     const rx = c.getContext('2d');
     const g = rx.createLinearGradient(0, 0, 128, 0);
-    g.addColorStop(0.00, '#d3cbbb');
-    g.addColorStop(0.55, '#cbc3b3');
-    g.addColorStop(0.86, '#b2ab9b');
-    g.addColorStop(1.00, '#968f80');
+    g.addColorStop(0.00, '#968f80');
+    g.addColorStop(0.14, '#b2ab9b');
+    g.addColorStop(0.45, '#cbc3b3');
+    g.addColorStop(1.00, '#d3cbbb');
     rx.fillStyle = g; rx.fillRect(0, 0, 128, 256);
     const tx = new THREE.CanvasTexture(c);
     tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
@@ -1160,7 +1160,7 @@ function makeItem(p) {
       drop.material.opacity = 0;
       // a long, soft pool of shadow behind the piece, the way the reference wall darkens under
       // the rail, rather than a tight contact smear right under the hem
-      shadow.material.opacity = 0.38;
+      shadow.material.opacity = 0.31;
       shadow.scale.set(1.30, 1.55, 1);
       shadow.position.set(0, -h * 0.62, -0.075);
       group.add(shadow);
@@ -1168,7 +1168,7 @@ function makeItem(p) {
       // and the reel's wall goes properly dark where each piece meets it
       const contact = new THREE.Mesh(
         new THREE.PlaneGeometry(w * 1.30, h * 0.30),
-        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.95 })
+        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.80 })
       );
       contact.position.set(0, -h * 0.46, -0.070);
       group.add(contact);
