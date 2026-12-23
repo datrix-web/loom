@@ -53,8 +53,8 @@ const PHOTO_MAX_PROJ = 0.62;
 // the rail sits on the room's centre line, as the reference's does: the camera pivot was 1.68
 // world units right of it, which pushed the whole row a third of a frame to the left
 const CAM_CX = 0.0;
-const RAIL_CX = 0.25;
-const RAIL_LEN = 4.5;
+const RAIL_CX = 0.0;
+const RAIL_LEN = 3.0;
 const RAIL_Z = -2.78;
 const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.30);
 const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.1808);
@@ -445,9 +445,10 @@ function buildRoom() {
     c.width = 128; c.height = 256;
     const rx = c.getContext('2d');
     const g = rx.createLinearGradient(0, 0, 128, 0);
-    g.addColorStop(0.00, '#cdc5b4');
-    g.addColorStop(0.55, '#c4bcac');
-    g.addColorStop(1.00, '#a9a292');
+    g.addColorStop(0.00, '#d3cbbb');
+    g.addColorStop(0.55, '#cbc3b3');
+    g.addColorStop(0.86, '#b2ab9b');
+    g.addColorStop(1.00, '#968f80');
     rx.fillStyle = g; rx.fillRect(0, 0, 128, 256);
     const tx = new THREE.CanvasTexture(c);
     tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
@@ -456,8 +457,8 @@ function buildRoom() {
   })();
   const wallMatRight = wallMat.clone();
   wallMatRight.emissiveMap = rightGrad;
-  wallMatRight.emissiveIntensity = 0.585;
-  wallMat.emissiveIntensity = 0.70;
+  wallMatRight.emissiveIntensity = 0.560;
+  wallMat.emissiveIntensity = 0.675;
   for (const sgn of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), sgn < 0 ? wallMat : wallMatRight);
     w.position.set(sgn * ROOM.x, 1.5, 0);
@@ -1159,15 +1160,15 @@ function makeItem(p) {
       drop.material.opacity = 0;
       // a long, soft pool of shadow behind the piece, the way the reference wall darkens under
       // the rail, rather than a tight contact smear right under the hem
-      shadow.material.opacity = 0.28;
+      shadow.material.opacity = 0.38;
       shadow.scale.set(1.30, 1.55, 1);
       shadow.position.set(0, -h * 0.62, -0.075);
       group.add(shadow);
       // a tighter, darker contact shadow right under the hem: the pool alone read as haze,
       // and the reel's wall goes properly dark where each piece meets it
       const contact = new THREE.Mesh(
-        new THREE.PlaneGeometry(w * 1.30, h * 0.40),
-        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.78 })
+        new THREE.PlaneGeometry(w * 1.30, h * 0.30),
+        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.95 })
       );
       contact.position.set(0, -h * 0.46, -0.070);
       group.add(contact);
