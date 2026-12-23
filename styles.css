@@ -295,5 +295,5 @@ body.ready .rail-skel i{animation:none}
 
 /* on a phone the credit sits above the pill instead of under it */
 @media (max-width:520px){
-  .credit{bottom:74px}
+  .foot{left:16px;bottom:76px}
 }
