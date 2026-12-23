@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PRODUCTS, SIZES } from './products.js';
 import { makeGarment } from './garment3d.js';
-import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=14';
+import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=15';
 import { paintProduct, thumbOf, wallBrand } from './paint.js';
 
 const stage = document.getElementById('stage');
@@ -190,7 +190,7 @@ function buildRoom() {
   // floor
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(20, 16),
-    new THREE.MeshStandardMaterial({ map: floorTexture(), color: 0xd2d1cf, roughness: 0.9, metalness: 0 })
+    new THREE.MeshStandardMaterial({ map: floorTexture(), color: 0xc8c7c4, roughness: 0.9, metalness: 0 })
   );
   floor.rotation.x = -Math.PI / 2;
   // the reference always shows the wall/floor junction under the pieces; ours sat below the
@@ -256,10 +256,10 @@ function buildRoom() {
   ceilCanvas.width = 8; ceilCanvas.height = 128;
   const cgx = ceilCanvas.getContext('2d');
   const cg = cgx.createLinearGradient(0, 0, 0, 128);
-  cg.addColorStop(0.00, '#e8dfcb');
-  cg.addColorStop(0.22, '#efe6d2');
-  cg.addColorStop(0.55, '#f4ecdb');
-  cg.addColorStop(1.00, '#f7f1e3');
+  cg.addColorStop(0.00, '#e5d8be');
+  cg.addColorStop(0.22, '#ecdfc5');
+  cg.addColorStop(0.55, '#f1e5ce');
+  cg.addColorStop(1.00, '#f4ead6');
   cgx.fillStyle = cg; cgx.fillRect(0, 0, 8, 128);
   const ceilTex = new THREE.CanvasTexture(ceilCanvas);
   ceilTex.colorSpace = THREE.SRGBColorSpace;
