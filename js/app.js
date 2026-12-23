@@ -1,8 +1,11 @@
+// every local module carries the same ?v= as the entry script. A local import without it is
+// served from cache forever: the page reloads, the module does not, and a fix that is live in
+// the repo never reaches the browser. Bump all of these together on every push.
 import * as THREE from 'three';
-import { PRODUCTS, SIZES } from './products.js?v=51';
-import { makeGarment } from './garment3d.js';
-import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=16';
-import { paintProduct, thumbOf, wallBrand } from './paint.js';
+import { PRODUCTS, SIZES } from './products.js?v=52';
+import { makeGarment } from './garment3d.js?v=52';
+import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=52';
+import { paintProduct, thumbOf, wallBrand } from './paint.js?v=52';
 
 const stage = document.getElementById('stage');
 const catsEl = document.getElementById('cats');
@@ -1188,7 +1191,7 @@ function makeItem(p) {
       drop.material.opacity = 0;
       // a long, soft pool of shadow behind the piece, the way the reference wall darkens under
       // the rail, rather than a tight contact smear right under the hem
-      shadow.material.opacity = 0.29;
+      shadow.material.opacity = 0.20;
       shadow.scale.set(1.30, 1.55, 1);
       shadow.position.set(0, -h * 0.62, -0.075);
       group.add(shadow);
@@ -1196,13 +1199,13 @@ function makeItem(p) {
       // and the reel's wall goes properly dark where each piece meets it
       const contact = new THREE.Mesh(
         new THREE.PlaneGeometry(w * 1.30, h * 0.30),
-        new THREE.MeshBasicMaterial({ map: softShadowTex, color: 0x2a231a, transparent: true, depthWrite: false, opacity: 0.66 })
+        new THREE.MeshBasicMaterial({ map: softShadowTex, color: 0x2a231a, transparent: true, depthWrite: false, opacity: 0.34 })
       );
       contact.position.set(0, -h * 0.46, -0.070);
       group.add(contact);
       const sideShade = new THREE.Mesh(
         new THREE.PlaneGeometry(w * 1.05, h * 1.10),
-        new THREE.MeshBasicMaterial({ map: softShadowTex, color: 0x2a231a, transparent: true, depthWrite: false, opacity: 0.52 })
+        new THREE.MeshBasicMaterial({ map: softShadowTex, color: 0x2a231a, transparent: true, depthWrite: false, opacity: 0.30 })
       );
       sideShade.position.set(w * 0.55, -h * 0.14, -0.068);
       group.add(sideShade);
@@ -1483,7 +1486,7 @@ function fitModels() {
     // the reel's pieces are turned on the rail, so each reads narrower than its box: ours
     // touched shoulder to shoulder where the reference leaves 4-22px of wall and hook between
     // them. The row keeps its measured span; only the garment in each slot narrows.
-    it.model.scale.x *= 0.80;
+    it.model.scale.x *= 0.62;
     it.model.scale.z *= 0.94;
     it.baseSX = it.model.scale.x;
   }
