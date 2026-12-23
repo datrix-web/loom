@@ -23,7 +23,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.16;
+renderer.toneMappingExposure = 1.20;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -66,10 +66,10 @@ function dottedTexture() {
   const grad = x.createLinearGradient(0, 0, 0, 512);
   // the reference wall is a warm off-white all the way down, not a beige that darkens toward
   // the floor: the old stops read as a grey gradient behind the rail
-  grad.addColorStop(0, '#f6e7c2');
-  grad.addColorStop(0.35, '#f9ecd0');
-  grad.addColorStop(0.60, '#f2e6c8');
-  grad.addColorStop(1, '#ecdfc2');
+  grad.addColorStop(0, '#f5ecdc');
+  grad.addColorStop(0.35, '#f8f0e2');
+  grad.addColorStop(0.60, '#f5ebd9');
+  grad.addColorStop(1, '#f1e7d3');
   x.fillStyle = grad;
   x.fillRect(0, 0, 512, 512);
   // a soft diagonal weave, so the wall reads as fabric-backed board rather than paper
@@ -128,7 +128,7 @@ function buildRoom() {
   // back wall
   const wall = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 7),
-    (() => { const t = dottedTexture(); return new THREE.MeshStandardMaterial({ map: t, color: 0xfff2df, roughness: 0.95, metalness: 0, emissive: 0xfff2df, emissiveMap: t, emissiveIntensity: 0.46 }); })()
+    (() => { const t = dottedTexture(); return new THREE.MeshStandardMaterial({ map: t, color: 0xfffdf6, roughness: 0.95, metalness: 0, emissive: 0xfffdf2, emissiveMap: t, emissiveIntensity: 0.95 }); })()
   );
   wall.position.set(0, 1.5, WALL_Z);
   wall.receiveShadow = true;
@@ -140,8 +140,8 @@ function buildRoom() {
   shadeCanvas.width = 256; shadeCanvas.height = 512;
   const sx2 = shadeCanvas.getContext('2d');
   const sg = sx2.createLinearGradient(0, 0, 0, 512);
-  sg.addColorStop(0.00, 'rgba(92,74,44,0.15)');
-  sg.addColorStop(0.18, 'rgba(112,94,62,0.08)');
+  sg.addColorStop(0.00, 'rgba(92,74,44,0.10)');
+  sg.addColorStop(0.18, 'rgba(112,94,62,0.05)');
   sg.addColorStop(0.34, 'rgba(136,118,84,0.04)');
   sg.addColorStop(0.46, 'rgba(255,250,232,0.16)');
   sg.addColorStop(0.56, 'rgba(255,250,232,0.05)');
@@ -161,7 +161,7 @@ function buildRoom() {
   // edge than under the light
   const fall = sx2.createLinearGradient(120, 0, 210, 0);
   fall.addColorStop(0, 'rgba(78,66,52,0)');
-  fall.addColorStop(1, 'rgba(84,70,52,0.28)');
+  fall.addColorStop(1, 'rgba(84,70,52,0.22)');
   sx2.fillStyle = fall; sx2.fillRect(0, 0, 256, 512);
   sx2.globalCompositeOperation = 'source-over';
   const shadeTex = new THREE.CanvasTexture(shadeCanvas);
@@ -184,6 +184,57 @@ function buildRoom() {
   floor.position.set(0, FLOOR_Y, 3);
   floor.receiveShadow = true;
   scene.add(floor);
+
+  // daylight falls through the shopfront and pools on the floor under the rail: one soft
+  // elliptical wash, added on top of the boards so the junction is brightest where the
+  // reference is brightest and the light dies away toward the camera
+  const poolC = document.createElement('canvas');
+  poolC.width = 512; poolC.height = 512;
+  const ppx = poolC.getContext('2d');
+  const pg = ppx.createRadialGradient(256, 210, 8, 256, 210, 250);
+  pg.addColorStop(0, 'rgba(255,249,234,0.17)');
+  pg.addColorStop(0.45, 'rgba(255,247,230,0.08)');
+  pg.addColorStop(0.78, 'rgba(255,245,226,0.02)');
+  pg.addColorStop(1, 'rgba(255,245,226,0)');
+  ppx.fillStyle = pg; ppx.fillRect(0, 0, 512, 512);
+  const poolTex = new THREE.CanvasTexture(poolC);
+  poolTex.colorSpace = THREE.SRGBColorSpace;
+  const pool = new THREE.Mesh(
+    new THREE.PlaneGeometry(11, 6),
+    new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(0.4, FLOOR_Y + 0.004, 1.6);
+  scene.add(pool);
+
+  // the boards pick the pieces up as colour, not as a mirror: a faint smudge of each piece's
+  // own colour on the floor under the rail, tight to the wall so it reads as sheen
+  const reflC = document.createElement('canvas');
+  reflC.width = 1024; reflC.height = 256;
+  const rcx = reflC.getContext('2d');
+  const cols = PRODUCTS.filter(p => p.category === 'clothing').map(p => p.hex);
+  const n = Math.max(1, cols.length);
+  for (let i = 0; i < n; i++) {
+    const cxp = ((i + 0.5) / n) * 1024;
+    const rg = rcx.createRadialGradient(cxp, 60, 4, cxp, 60, 104);
+    const hex = cols[i] || '#cfc7b8';
+    rg.addColorStop(0, hex + '33');
+    rg.addColorStop(0.45, hex + '1a');
+    rg.addColorStop(1, hex + '00');
+    rcx.fillStyle = rg;
+    rcx.save(); rcx.translate(0, 0); rcx.scale(1, 1.5); rcx.translate(0, -20);
+    rcx.fillRect(cxp - 110, 0, 220, 190);
+    rcx.restore();
+  }
+  const reflTex = new THREE.CanvasTexture(reflC);
+  reflTex.colorSpace = THREE.SRGBColorSpace;
+  const refl = new THREE.Mesh(
+    new THREE.PlaneGeometry(13, 3.2),
+    new THREE.MeshBasicMaterial({ map: reflTex, transparent: true, depthWrite: false, opacity: 0.32 })
+  );
+  refl.rotation.x = -Math.PI / 2;
+  refl.position.set(0.4, FLOOR_Y + 0.006, WALL_Z + 2.0);
+  scene.add(refl);
 
   // ceiling: the reel has no hard grey bar up there, it is a soft warm gradient that melts
   // into the wall at the junction, so the plane carries a gradient instead of a flat colour
@@ -262,7 +313,7 @@ function buildRoom() {
   // stepped hard against the back wall at the corner, and that step is what read as a stray
   // bright panel at the left of the shoe and cap views
   const sideTex = dottedTexture();
-  const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0xfff2df, roughness: 0.95, emissive: 0xfff2df, emissiveMap: sideTex, emissiveIntensity: 0.46 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0xfff2df, roughness: 0.95, emissive: 0xfff2df, emissiveMap: sideTex, emissiveIntensity: 0.60 });
   for (const sgn of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), wallMat);
     w.position.set(sgn * ROOM.x, 1.5, 0);
@@ -762,6 +813,58 @@ function makeItem(p) {
   if (p.photo) {
     tex = p.photo;
     aspect = tex.image.width / tex.image.height;
+    if (p.studio && p.alphaImg) {
+      const SW = tex.image.width, SH = tex.image.height;
+      const cv = document.createElement('canvas'); cv.width = SW; cv.height = SH;
+      const cx2 = cv.getContext('2d');
+      cx2.drawImage(tex.image, 0, 0, SW, SH);
+      // the cut-out was pasted into the sweep at 78% of the card height, 14% down: the alpha
+      // has to land on exactly that rectangle or the backdrop survives around the piece
+      const av = document.createElement('canvas'); av.width = SW; av.height = SH;
+      const aW = SH * 0.78 * p.alphaImg.width / p.alphaImg.height;
+      const aH = SH * 0.78;
+      const acx = av.getContext('2d');
+      acx.drawImage(p.alphaImg, (SW - aW) / 2, SH * 0.14, aW, aH);
+      const ad = acx.getImageData(0, 0, SW, SH).data;
+      const bd = cx2.getImageData(0, 0, SW, SH).data;
+      for (let i = 0; i < ad.length; i += 4) {
+        const a = ad[i + 3] / 255;
+        if (a <= 0.02 || a >= 0.985) continue;
+        // pull the sweep back out of the rim: the edge pixel was cloth over the backdrop
+        const yy = Math.floor((i / 4) / SW);
+        const t2 = yy / (SH - 1);
+        const br = 246 - 14 * t2, bg2 = 242 - 14 * t2, bb = 230 - 16 * t2;
+        bd[i] = Math.max(0, Math.min(255, (bd[i] - br * (1 - a)) / a));
+        bd[i + 1] = Math.max(0, Math.min(255, (bd[i + 1] - bg2 * (1 - a)) / a));
+        bd[i + 2] = Math.max(0, Math.min(255, (bd[i + 2] - bb * (1 - a)) / a));
+      }
+      cx2.putImageData(new ImageData(new Uint8ClampedArray(bd), SW, SH), 0, 0);
+      cx2.globalCompositeOperation = 'destination-in';
+      cx2.drawImage(av, 0, 0);
+      const dd = cx2.getImageData(0, 0, SW, SH).data;
+      let x0 = SW, y0 = SH, x1 = -1, y1 = -1;
+      for (let y = 0; y < SH; y++) {
+        for (let x = 0; x < SW; x++) {
+          if (dd[(y * SW + x) * 4 + 3] > 8) {
+            if (x < x0) x0 = x; if (x > x1) x1 = x;
+            if (y < y0) y0 = y; if (y > y1) y1 = y;
+          }
+        }
+      }
+      let out = cv;
+      if (x1 > x0 && y1 > y0) {
+        const pad = 3;
+        x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+        x1 = Math.min(SW - 1, x1 + pad); y1 = Math.min(SH - 1, y1 + pad);
+        const cw = x1 - x0 + 1, chh = y1 - y0 + 1;
+        const tc = document.createElement('canvas'); tc.width = cw; tc.height = chh;
+        tc.getContext('2d').drawImage(cv, x0, y0, cw, chh, 0, 0, cw, chh);
+        out = tc;
+      }
+      canvas = out;
+      tex = new THREE.CanvasTexture(out);
+      aspect = out.width / out.height;
+    }
   } else {
     canvas = paintProduct(p, 1000);
     tex = new THREE.CanvasTexture(canvas);
@@ -1752,7 +1855,16 @@ function loadPhotos() {
   const loader = new THREE.TextureLoader();
   return Promise.all(PRODUCTS.map(p => new Promise(res => {
     if (!p.img) return res();
-    loader.load(p.img, t => { p.photo = t; res(); }, undefined, () => res());
+    loader.load(p.img, t => {
+      p.photo = t;
+      if (!p.alpha) return res();
+      // a studio shot carries its backdrop; the piece's own cut-out supplies the edge, so the
+      // photograph's colour arrives with the sweep graded in and the wall never shows a card
+      const im = new Image();
+      im.onload = () => { p.alphaImg = im; res(); };
+      im.onerror = () => res();
+      im.src = p.alpha;
+    }, undefined, () => res());
   })));
 }
 
@@ -1836,3 +1948,4 @@ window.__loomState = () => ({
   brand: brandMesh ? { scale: +brandMesh.scale.x.toFixed(3), visible: brandMesh.visible } : null,
   items: items.map(i => ({ id: i.data.id, op: +i.op.toFixed(2), to: i.to, vis: i.group.visible, h: +i.h.toFixed(3), model: !!i.model }))
 });
+

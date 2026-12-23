@@ -10,25 +10,25 @@ export const CATEGORIES = ['store', 'clothing', 'caps', 'bags', 'shoes'];
 export const PRODUCTS = [
   // ---------- clothing rail, left to right exactly as the reel hangs them ----------
   { hex: '#f2f0ec', id: 'c01', name: 'Cotton Crew Tee', category: 'clothing', price: 38.00, colorName: 'White',
-    img: 'assets/products/c01-white.png', aspect: 0.729 },
+    img: 'assets/products/c01-white.jpg', alpha: 'assets/products/c01-white.png', studio: true, aspect: 0.729 },
   { hex: '#b9d3e6', id: 'c02', name: 'Fleece Hoodie', category: 'clothing', price: 92.00, colorName: 'Pale Blue',
-    img: 'assets/products/c02-paleblue-denim.png', aspect: 0.352 },
+    img: 'assets/products/c02-paleblue-denim.jpg', alpha: 'assets/products/c02-paleblue-denim.png', studio: true, aspect: 0.352 },
   { hex: '#c8202a', hex2: '#1c1c1e', id: 'c03', name: 'Slim Track Jacket', category: 'clothing', price: 98.97, colorName: 'Light Iron Ore / Black',
-    img: 'assets/products/c03-red.png', aspect: 1.093 },
+    img: 'assets/products/c03-red.jpg', alpha: 'assets/products/c03-red.png', studio: true, aspect: 1.093 },
   { hex: '#9ede3f', id: 'c04', name: 'Mesh Long Sleeve', category: 'clothing', price: 42.00, colorName: 'Volt Green',
-    img: 'assets/products/c04-lime.png', aspect: 0.58 },
+    img: 'assets/products/c04-lime.jpg', alpha: 'assets/products/c04-lime.png', studio: true, aspect: 0.58 },
   { hex: '#1f4fd8', id: 'c05', name: 'Heavyweight Hoodie', category: 'clothing', price: 74.00, colorName: 'Royal Blue',
-    img: 'assets/products/c05-blue.png', aspect: 0.717 },
+    img: 'assets/products/c05-blue.jpg', alpha: 'assets/products/c05-blue.png', studio: true, aspect: 0.717 },
   { hex: '#e8451f', id: 'c06', name: 'Quilted Puffer', category: 'clothing', price: 165.00, colorName: 'Ember Orange',
-    img: 'assets/products/c06-orange.png', aspect: 0.651 },
+    img: 'assets/products/c06-orange.jpg', alpha: 'assets/products/c06-orange.png', studio: true, aspect: 0.651 },
   { hex: '#9fc6e8', id: 'c07', name: 'Oversized Fleece Hoodie', category: 'clothing', price: 82.00, colorName: 'Sky Blue',
-    img: 'assets/products/c07-paleblue.png', aspect: 1.169 },
+    img: 'assets/products/c07-paleblue.jpg', alpha: 'assets/products/c07-paleblue.png', studio: true, aspect: 1.169 },
   { hex: '#8a5a2b', id: 'c08', name: 'Chore Jacket', category: 'clothing', price: 128.00, colorName: 'Brown',
-    img: 'assets/products/c08-brown.png', aspect: 0.535 },
+    img: 'assets/products/c08-brown.jpg', alpha: 'assets/products/c08-brown.png', studio: true, aspect: 0.535 },
   { hex: '#2b2b2e', hex2: '#a8e22a', id: 'c09', name: 'Relaxed Track Jacket', category: 'clothing', price: 110.00, colorName: 'Charcoal / Lime',
-    img: 'assets/products/c09-black.png', aspect: 0.794 },
+    img: 'assets/products/c09-black.jpg', alpha: 'assets/products/c09-black.png', studio: true, aspect: 0.794 },
   { hex: '#1f4d33', id: 'c10', name: 'Half-Zip Fleece', category: 'clothing', price: 78.00, colorName: 'Pine Green',
-    img: 'assets/products/c10-green.png', aspect: 0.981 },
+    img: 'assets/products/c10-green.jpg', alpha: 'assets/products/c10-green.png', studio: true, aspect: 0.981 },
 
   // ---------- cap pegboard: two rows of four ----------
   { id: 'k1', name: 'Knit Beanie', category: 'caps', price: 32.00, colorName: 'Cobalt',
@@ -95,3 +95,4 @@ export const SIZES = {
   bags: ['One size'],
   shoes: ['40', '41', '42', '43', '44', '45']
 };
+
