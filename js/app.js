@@ -23,7 +23,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.20;
+renderer.toneMappingExposure = 1.34;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -313,6 +313,7 @@ function buildRoom() {
   // stepped hard against the back wall at the corner, and that step is what read as a stray
   // bright panel at the left of the shoe and cap views
   const sideTex = dottedTexture();
+  sideTex.repeat.set(3.8, 2.6);
   const wallMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0xfff2df, roughness: 0.95, emissive: 0xfff2df, emissiveMap: sideTex, emissiveIntensity: 0.60 });
   for (const sgn of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7), wallMat);
@@ -914,7 +915,7 @@ function makeItem(p) {
     normalScale: new THREE.Vector2(0.55, 0.55),
     roughness: 1,
     metalness: 0,
-    color: 0xf3ece0
+    color: 0xe2d9c9
   });
 
   let mesh = new THREE.Mesh(geo, mat);
@@ -1087,7 +1088,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = -0.02;
+    const R = -0.075;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => (x.model ? x.w * x.sx : x.w * x.sx * Math.cos(PHOTO_YAW));
     let x = 0;
