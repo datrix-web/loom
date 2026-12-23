@@ -109,6 +109,9 @@ function prepare(root) {
       if (o.material) {
         o.material.side = THREE.FrontSide;
         o.material.envMapIntensity = 0.6;
+        // the reel's garments read deeper than ours under the same light: pull the dyed
+        // colour down a step so the rail has weight instead of looking washed out
+        if (o.material.color) o.material.color.multiplyScalar(0.86);
       }
     }
   });
