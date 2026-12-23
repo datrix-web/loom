@@ -57,7 +57,7 @@ const RAIL_CX = 0.25;
 const RAIL_LEN = 4.5;
 const RAIL_Z = -2.78;
 const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.30);
-const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.1685);
+const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.1725);
 const ROOM = { x: 3.34, z: 3.5, h: 3.5 };
 
 // which wall holds which category, and the camera yaw that faces it
@@ -1167,13 +1167,13 @@ function makeItem(p) {
       // and the reel's wall goes properly dark where each piece meets it
       const contact = new THREE.Mesh(
         new THREE.PlaneGeometry(w * 1.30, h * 0.40),
-        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.62 })
+        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.78 })
       );
       contact.position.set(0, -h * 0.46, -0.070);
       group.add(contact);
       const sideShade = new THREE.Mesh(
         new THREE.PlaneGeometry(w * 1.05, h * 1.10),
-        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.44 })
+        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.52 })
       );
       sideShade.position.set(w * 0.55, -h * 0.14, -0.068);
       group.add(sideShade);
@@ -1945,7 +1945,7 @@ function tick() {
       // hang from the rod: the collar stays just under it however far the piece grows
       // the piece grows twice on hover (reveal scale, then the hover grow), so the drop
       // from the rod has to allow for both or the collar climbs over the rod
-      ty = it.model ? (RAIL_Y - 0.079 - it.h * 0.08 - it.h * ts * 1.25 * 0.5) : it.ty - it.h * 0.05;
+      ty = it.model ? (RAIL_Y - 0.020 - it.h * 0.08 - it.h * ts * 1.25 * 0.5) : it.ty - it.h * 0.05;
     }
 
     const k = (isSel ? 3.4 : selected ? 7.0 : 5.0) * (INSTANT ? 60 : 1);
