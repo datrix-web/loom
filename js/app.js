@@ -232,6 +232,27 @@ function buildRoom() {
   floor.receiveShadow = true;
   scene.add(floor);
 
+  // the junction is a gradient in the reference: 218 on the wall, 206 just past the foot,
+  // 194 a hand's width out. Ours stepped 225 to 178 in one line. One wash along the foot.
+  const jwCanvas = document.createElement('canvas');
+  jwCanvas.width = 8; jwCanvas.height = 128;
+  const jwx = jwCanvas.getContext('2d');
+  const jwg = jwx.createLinearGradient(0, 0, 0, 128);
+  jwg.addColorStop(0.00, 'rgba(255,251,242,0.34)');
+  jwg.addColorStop(0.35, 'rgba(255,250,240,0.20)');
+  jwg.addColorStop(0.70, 'rgba(255,250,240,0.07)');
+  jwg.addColorStop(1.00, 'rgba(255,250,240,0)');
+  jwx.fillStyle = jwg; jwx.fillRect(0, 0, 8, 128);
+  const jwTex = new THREE.CanvasTexture(jwCanvas);
+  jwTex.colorSpace = THREE.SRGBColorSpace;
+  const jw = new THREE.Mesh(
+    new THREE.PlaneGeometry(20, 1.35),
+    new THREE.MeshBasicMaterial({ map: jwTex, transparent: true, depthWrite: false })
+  );
+  jw.rotation.x = -Math.PI / 2;
+  jw.position.set(0, FLOOR_Y + 0.005, WALL_Z + 0.675);
+  scene.add(jw);
+
   // daylight falls through the shopfront and pools on the floor under the rail: one soft
   // elliptical wash, added on top of the boards so the junction is brightest where the
   // reference is brightest and the light dies away toward the camera
@@ -420,13 +441,9 @@ function buildRoom() {
   base.position.set(0, FLOOR_Y + 0.275, WALL_Z + 0.004);
   scene.add(base);
 
-  // skirting board
-  const sk = new THREE.Mesh(
-    new THREE.BoxGeometry(18, 0.09, 0.03),
-    new THREE.MeshStandardMaterial({ color: '#e6e0d6', roughness: 0.8 })
-  );
-  sk.position.set(0, FLOOR_Y + 0.05, WALL_Z + 0.02);
-  scene.add(sk);
+  // no skirting board: the reference runs wall into floor with no bright lip at its foot,
+  // and the board read as a hard bright line across the bottom of every view
+
 
   // wall brand
   const brandCanvas = wallBrand(1400, 420);
@@ -1342,6 +1359,10 @@ function fitModels() {
     const bb = new THREE.Box3().setFromObject(it.model);
     it.h = Math.max(0.02, bb.max.y - bb.min.y);
     it.w = Math.max(0.02, bb.max.x - bb.min.x);
+    // the reel's pieces are turned on the rail, so each reads narrower than its box: ours
+    // touched shoulder to shoulder where the reference leaves 4-22px of wall and hook between
+    // them. The row keeps its measured span; only the garment in each slot narrows.
+    it.model.scale.x *= 0.76;
     it.baseSX = it.model.scale.x;
   }
 
