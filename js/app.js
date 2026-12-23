@@ -972,7 +972,7 @@ function makeItem(p) {
     const gm = garmentFor(p.glb, h);
     if (gm) {
       model3d = gm.group;
-      model3d.userData.natW = gm.w;
+      model3d.userData.natW = gm.w || gm.size.x;
       model3d.userData.natD = gm.d;
       model3d.userData.collar = gm.collar;
       mesh = null;
@@ -1107,7 +1107,7 @@ function makeItem(p) {
   const it = {
     data: p, group, mesh, canvas, tex,
     drop, soft: shadow, hv: 0, tapReveal: false, model: model3d,
-    h, w: model3d ? h * 0.26 : w, hangs, yawBase, sx: model3d ? 1 : sx, hanger: hangerMesh,
+    h, w: model3d ? (model3d.userData.natW || h * 0.26) : w, hangs, yawBase, sx: model3d ? 1 : sx, hanger: hangerMesh,
     collar: model3d ? model3d.userData.collar : null,
     modelH0: h, hookF,
     slot: 0,
@@ -1170,7 +1170,7 @@ function slotFor(it, i, n) {
   if (p.category === 'clothing') {
     // the reel leaves clear wall between pieces: each piece is followed by a gap of about a
     // fifth of its own width, so the row runs wider than the frame and drags to the ends
-    const R = -0.110;
+    const R = -0.539;
     const cl = items.filter((x) => x.data.category === 'clothing');
     const wOf = (x) => (x.model ? x.w * x.sx : x.w * x.sx * Math.cos(PHOTO_YAW));
     let x = 0;
