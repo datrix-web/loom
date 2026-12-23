@@ -57,7 +57,7 @@ const RAIL_CX = 0.25;
 const RAIL_LEN = 4.5;
 const RAIL_Z = -2.78;
 const MODEL_YAW = (new URLSearchParams(location.search).get('yaw') ? parseFloat(new URLSearchParams(location.search).get('yaw')) : 1.30);
-const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.1725);
+const FIT_H = (new URLSearchParams(location.search).get('fith') ? parseFloat(new URLSearchParams(location.search).get('fith')) : 0.1808);
 const ROOM = { x: 3.34, z: 3.5, h: 3.5 };
 
 // which wall holds which category, and the camera yaw that faces it
@@ -1322,7 +1322,7 @@ function slotFor(it, i, n) {
     // the pieces are narrower than they were when this was tuned, so 0.60 piled them on
     // top of each other on a phone; 0.92 keeps the desktop gaps at any width
     const tight = isMobile() ? 0.92 : 1;
-    return [(x - total / 2) * tight + ROW_CX, RAIL_Y - it.h / 2 - 0.055 + (it.model ? -0.012 - it.h * 0.05 : -0.108), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.02 : 0)];
+    return [(x - total / 2) * tight + ROW_CX, RAIL_Y - it.h / 2 - 0.055 + (it.model ? 0.049 - it.h * 0.05 : -0.108), (it.model ? RAIL_Z : WALL_Z + 0.12) + (i % 2 ? 0.02 : 0)];
   }
   if (p.category === 'shoes') {
     const row = Math.floor(i / 3), col = i % 3;
@@ -1446,7 +1446,7 @@ function fitModels() {
     // touched shoulder to shoulder where the reference leaves 4-22px of wall and hook between
     // them. The row keeps its measured span; only the garment in each slot narrows.
     it.model.scale.x *= 0.80;
-    it.model.scale.z *= 0.80;
+    it.model.scale.z *= 0.94;
     it.baseSX = it.model.scale.x;
   }
 
