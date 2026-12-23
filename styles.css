@@ -28,32 +28,36 @@ body{
 
 /* ---------- brand ---------- */
 .brand{
-  position:fixed;left:50%;top:22px;transform:translateX(-50%);
+  position:fixed;left:50%;top:20px;transform:translateX(-50%);
   z-index:6;text-align:center;pointer-events:none;
   transition:opacity .5s var(--ease), transform .6s var(--ease);
 }
 .brand-name{
-  font-size:15px;font-weight:700;letter-spacing:.34em;text-indent:.34em;
+  font-size:26px;font-weight:700;letter-spacing:2.47px;text-indent:2.47px;
   line-height:1;
 }
 .brand-sub{
-  margin-top:7px;font-size:8px;font-weight:500;letter-spacing:.36em;text-indent:.36em;
-  color:#8d8b86;
+  margin-top:4px;font-size:10px;font-weight:500;letter-spacing:2.08px;text-indent:2.08px;
+  color:#5f5d58;
 }
 body.is-open .brand{opacity:0;transform:translateX(-50%) translateY(-6px)}
 
 /* ---------- bag ---------- */
 .bag{
-  position:fixed;right:22px;top:20px;z-index:6;display:flex;align-items:center;gap:8px;
-  font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5c5b58;
-  padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.62);
-  border:1px solid rgba(0,0,0,.06);backdrop-filter:blur(12px);
+  position:fixed;right:24px;top:20px;z-index:6;width:40px;height:40px;
+  display:grid;place-items:center;padding:0;
+  border-radius:50%;background:transparent;border:0;
+  color:#111;cursor:pointer;
 }
+.bag svg{width:19px;height:19px;display:block}
+.bag-label{display:none}
 .bag-count{
-  min-width:17px;height:17px;border-radius:999px;background:var(--ink);color:#fff;
-  font-size:10px;font-weight:600;display:grid;place-items:center;letter-spacing:0;
+  position:absolute;top:-1px;right:-1px;min-width:15px;height:15px;padding:0 3px;
+  border-radius:999px;background:var(--ink);color:#fff;
+  font-size:9px;font-weight:600;display:grid;place-items:center;letter-spacing:0;
   transition:transform .35s var(--ease);
 }
+.bag-count[data-empty="1"]{display:none}
 .bag-count.pop{transform:scale(1.35)}
 
 /* ---------- hint ---------- */
@@ -75,9 +79,10 @@ body.is-open .brand{opacity:0;transform:translateX(-50%) translateY(-6px)}
 
 /* ---------- categories ---------- */
 .cats{
-  position:fixed;left:50%;bottom:20px;transform:translateX(-50%);
-  z-index:7;display:flex;gap:7px;padding:6px;border-radius:999px;
-  background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.05);
+  position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+  z-index:7;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;
+  background:rgba(255,255,255,.72);border:0;
+  box-shadow:0 4px 18px rgba(0,0,0,.08);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   transition:transform .5s var(--ease), opacity .4s ease;
   max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none;
@@ -85,8 +90,8 @@ body.is-open .brand{opacity:0;transform:translateX(-50%) translateY(-6px)}
 .cats::-webkit-scrollbar{display:none}
 .cat{
   appearance:none;border:0;background:transparent;cursor:pointer;
-  font-family:inherit;font-size:12.5px;font-weight:500;color:#4a4945;
-  padding:9px 17px;border-radius:999px;letter-spacing:.01em;
+  font-family:inherit;font-size:14px;font-weight:500;color:#111;
+  padding:8px 14px;border-radius:999px;letter-spacing:0;line-height:1.2;
   transition:background .3s var(--ease), color .3s var(--ease);
   white-space:nowrap;
 }
@@ -241,3 +246,40 @@ body.is-open .arrow-prev{left:clamp(18px,4vw,64px)}
 @keyframes skelPulse{0%,100%{opacity:.55}50%{opacity:1}}
 body.ready .rail-skel{opacity:0}
 body.ready .rail-skel i{animation:none}
+
+/* the floor carries the same horizontal profile the wall does: the reference's floor runs
+   dark at both frame edges and bright under the light, ours was flat. One band over the
+   floor only, faded in at its top edge so the junction shows no seam. */
+#floorvig{
+  position:fixed;left:0;right:0;bottom:0;top:73.5%;pointer-events:none;z-index:4;
+  background:linear-gradient(90deg,
+    rgba(30,24,16,.052) 0%, rgba(30,24,16,.052) 3%, rgba(30,24,16,.029) 8%,
+    rgba(30,24,16,.013) 12%, rgba(30,24,16,.013) 27%,
+    rgba(255,252,244,.06) 30%, rgba(255,252,244,.26) 36%, rgba(255,252,244,.37) 42%,
+    rgba(255,252,244,.38) 50%, rgba(255,252,244,.37) 58%, rgba(255,252,244,.26) 64%,
+    rgba(255,252,244,.06) 70%, rgba(30,24,16,0) 73.5%, rgba(30,24,16,.012) 89%,
+    rgba(30,24,16,.042) 92%, rgba(30,24,16,.092) 95.3%, rgba(30,24,16,.121) 100%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 46px);
+          mask-image:linear-gradient(180deg,transparent 0,#000 46px);
+}
+
+/* the pill's own divider and info button: 1x21 at 12% ink, 31x33 at 14px/700 */
+.nav-divider{width:1px;height:21px;margin:0 2px;background:rgba(0,0,0,.12);flex:0 0 auto}
+.info-button{
+  appearance:none;border:0;background:transparent;cursor:pointer;font-family:inherit;
+  width:31px;height:33px;border-radius:999px;font-size:14px;font-weight:700;color:#111;
+  display:grid;place-items:center;padding:0;
+}
+.info-button:hover{background:rgba(0,0,0,.05)}
+
+/* about card: what the pill's info button opens */
+.about{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:11;
+  width:min(360px,calc(100vw - 48px));padding:26px 26px 20px;border-radius:18px;
+  background:rgba(252,250,246,.96);box-shadow:0 18px 60px rgba(40,32,22,.18);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.about[hidden]{display:none}
+.about h2{margin:0 0 10px;font-size:15px;font-weight:700;letter-spacing:.34em;text-indent:.34em}
+.about p{margin:0 0 10px;font-size:13px;line-height:1.5;color:#4a4741}
+.about-foot{margin:14px 0 0;font-size:10.5px;color:#a3a09a;letter-spacing:.03em}
