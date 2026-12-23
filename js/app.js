@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PRODUCTS, SIZES } from './products.js';
 import { makeGarment } from './garment3d.js';
-import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=13';
+import { preloadGarments, garmentFor, hasGarment } from './garmentglb.js?v=14';
 import { paintProduct, thumbOf, wallBrand } from './paint.js';
 
 const stage = document.getElementById('stage');
@@ -190,7 +190,7 @@ function buildRoom() {
   // floor
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(20, 16),
-    new THREE.MeshStandardMaterial({ map: floorTexture(), color: 0xe6e2da, roughness: 0.9, metalness: 0 })
+    new THREE.MeshStandardMaterial({ map: floorTexture(), color: 0xd2d1cf, roughness: 0.9, metalness: 0 })
   );
   floor.rotation.x = -Math.PI / 2;
   // the reference always shows the wall/floor junction under the pieces; ours sat below the
@@ -1048,6 +1048,12 @@ function makeItem(p) {
       );
       contact.position.set(0, -h * 0.50, -0.070);
       group.add(contact);
+      const sideShade = new THREE.Mesh(
+        new THREE.PlaneGeometry(w * 1.05, h * 1.10),
+        new THREE.MeshBasicMaterial({ map: softShadowTex, transparent: true, depthWrite: false, opacity: 0.30 })
+      );
+      sideShade.position.set(w * 0.62, -h * 0.16, -0.068);
+      group.add(sideShade);
       model3d.traverse((o) => { o.castShadow = false; });
     }
     else { group.add(drop); group.add(shadow); }
