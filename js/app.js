@@ -801,6 +801,34 @@ function buildRail() {
 
 const items = [];
 const pickables = [];
+
+// the flat-coloured pieces lost their albedo map, and with it the shading that reads as fabric.
+// A canvas-built normal map puts vertical creases back: soft bands tilted left and right, so a
+// piece has a fall of folds down it instead of one smooth slab.
+const foldNormalTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgb(128,128,255)';
+  g.fillRect(0, 0, 256, 256);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * 256, w = 3 + rnd() * 14, tilt = (rnd() - 0.5) * 90;
+    const grad = g.createLinearGradient(x - w, 0, x + w, 0);
+    const amp = 0.25 + rnd() * 0.45;
+    grad.addColorStop(0.0, 'rgba(128,128,255,0)');
+    grad.addColorStop(0.35, 'rgba(' + Math.round(128 + 90 * amp) + ',' + Math.round(128 + tilt * amp) + ',255,0.85)');
+    grad.addColorStop(0.7, 'rgba(' + Math.round(128 - 90 * amp) + ',' + Math.round(128 - tilt * amp) + ',255,0.85)');
+    grad.addColorStop(1.0, 'rgba(128,128,255,0)');
+    g.fillStyle = grad;
+    g.save(); g.translate(x, 0); g.rotate(tilt * 0.004); g.fillRect(-w, -256, w * 2, 768); g.restore();
+  }
+  const tx = new THREE.CanvasTexture(c);
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+  tx.repeat.set(2, 1.6);
+  return tx;
+})();
 const woodMat = new THREE.MeshStandardMaterial({ color: '#8a7a5e', roughness: 0.78, metalness: 0.02 });
 const wireMat = new THREE.MeshStandardMaterial({ color: '#9fa1a4', roughness: 0.3, metalness: 0.9 });
 
@@ -1277,9 +1305,11 @@ function makeItem(p) {
       o.material = o.material.clone();
       if (p.tint.length === 3 && p.tint[0] > 0 && p.tint[1] > 0 && p.tint[2] > 0 && p.flat) {
         o.material.map = null;
-        o.material.color.setRGB(p.tint[0], p.tint[1], p.tint[2]);
-        o.material.roughness = 0.88;
-        if (o.material.normalMap) o.material.normalScale.set(0.95, 0.95);
+        const hex = '#' + [0, 1, 2].map((k) => Math.round(Math.min(1, Math.max(0, p.tint[k])) * 255).toString(16).padStart(2, '0')).join('');
+        o.material.color.setStyle(hex);
+        o.material.roughness = 0.9;
+        o.material.normalMap = foldNormalTex;
+        o.material.normalScale.set(1.15, 1.15);
       } else {
         o.material.color.multiply(new THREE.Color(p.tint[0], p.tint[1], p.tint[2]));
       }
