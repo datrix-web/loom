@@ -230,7 +230,7 @@ function buildRoom() {
   reflTex.colorSpace = THREE.SRGBColorSpace;
   const refl = new THREE.Mesh(
     new THREE.PlaneGeometry(13, 3.2),
-    new THREE.MeshBasicMaterial({ map: reflTex, transparent: true, depthWrite: false, opacity: 0.32 })
+    new THREE.MeshBasicMaterial({ map: reflTex, transparent: true, depthWrite: false, opacity: 0.0 })
   );
   refl.rotation.x = -Math.PI / 2;
   refl.position.set(0.4, FLOOR_Y + 0.006, WALL_Z + 2.0);
@@ -1059,6 +1059,29 @@ function makeItem(p) {
     hover: 0, hoverTarget: 0,
     sway: Math.random() * Math.PI * 2
   };
+  // the boards carry the pieces as a long soft smear running toward the camera: a flat quad
+  // on the floor, the piece's own photograph flipped, fading out as it comes forward
+  if (p.category === 'clothing' && !model3d) {
+    const fc = document.createElement('canvas');
+    fc.width = 16; fc.height = 256;
+    const fx = fc.getContext('2d');
+    const fg = fx.createLinearGradient(0, 0, 0, 256);
+    fg.addColorStop(0.00, 'rgba(255,255,255,0.95)');
+    fg.addColorStop(0.45, 'rgba(255,255,255,0.42)');
+    fg.addColorStop(1.00, 'rgba(255,255,255,0)');
+    fx.fillStyle = fg; fx.fillRect(0, 0, 16, 256);
+    const fadeTex = new THREE.CanvasTexture(fc);
+    const smearMat = new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, opacity: 0.10, depthWrite: false,
+      alphaMap: fadeTex, side: THREE.DoubleSide
+    });
+    const smear = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.92, 1.5), smearMat);
+    smear.rotation.x = -Math.PI / 2;
+    smear.rotation.z = Math.PI;
+    smear.position.set(0, FLOOR_Y + 0.012, WALL_Z + 0.86);
+    scene.add(smear);
+    it.smear = smear;
+  }
   items.push(it);
   if (model3d) {
     model3d.traverse((o) => { if (o.isMesh) { o.userData.item = it; pickables.push(o); } });
@@ -1730,6 +1753,10 @@ function tick() {
       it.pz !== undefined && w.nz !== 0 ? it.pz : it.pz
     );
     it.group.position.x = it.px + w.nx * off;
+    if (it.smear) {
+      it.smear.position.x = it.group.position.x + 0.10;
+      it.smear.material.opacity = 0.10 * it.op;
+    }
     it.group.position.z = it.tz + w.nz * off;
     it.group.rotation.z = sway * (it.hangs ? 1 : 0.4) + 0.05 * hr;
     if (it.model) {
